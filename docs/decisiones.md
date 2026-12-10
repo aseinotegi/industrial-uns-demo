@@ -7,8 +7,7 @@ Separa las decisiones del director de las del equipo (IA). Las escribe el maestr
 - **10/12/2026**: crear un equipo de agentes autogestionado para la plataforma UNS, que la analice a fondo y la
   deje correctamente funcional, con sesión remota propia en la Raspberry en paralelo a la de gipuzkoa mugituz.
 
-- **10/12/2026**: Grafana público deja de aceptar consultas libres de los visitantes (S3, #5). El router solo
-  reenvía WireGuard; el 8000 no está abierto a internet.
+- **10/12/2026**: Grafana público deja de aceptar consultas libres de los visitantes (S3, #5).
 
 ## Del equipo (IA)
 

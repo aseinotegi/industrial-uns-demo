@@ -9,7 +9,7 @@ dejó su informe en `docs/analisis/2026-12-10-*.md`:
 - **Historia y robustez** (PR #18): la historia del README funciona y se repite cada 6 min. Pero el
   `up --build` desde cero falla a la primera en la Raspberry, el histórico se para con un mensaje malo o con la
   base colgada, al reiniciar el broker se pierden los estados retenidos, y la consola miente en algunos estados.
-- **Seguridad** (PR #2): lo más grave es que Grafana anónimo admite consultas libres sin tope de memoria. También:
+- **Seguridad** (PR #2): lo más grave es que Grafana anónimo admite consultas que pueden saturar la base (S3). También:
   la consola seguía publicada en el host en la composición pública y ningún contenedor tenía topes. Se cumplen la
   ACL de órdenes, la lista blanca, las reglas de solo lectura y la pasarela de solo lectura.
 - **Mantenibilidad y contratos** (PR #7): la prueba de humo daba verde aunque fallaran comprobaciones, ningún
@@ -37,9 +37,8 @@ sin relajar la autenticación básica. Ver decisiones.
 **Incidentes y lecciones.**
 - Un analista ejecutó `docker system prune` sobre el Docker compartido de `uns`; producción no se vio afectada,
   porque corre con otro usuario. Regla nueva en los agentes: proyecto y puertos propios, y nada de `prune`.
-- Los informes y comentarios en repositorios públicos llegaron a traer recetas de ataque y datos del host de
-  producción. El revisor los bloqueó y se pasaron a abstracto. Quedan en la historia del PR #2 y en el historial de
-  ediciones de un comentario: borrarlos exige al director.
+- Algunos informes y comentarios en repositorios públicos traían más detalle del debido. El revisor los bloqueó y
+  se pasaron a abstracto; lo que queda se trata con el director.
 - El revisor bloqueó tres veces con razón cosas que las pruebas unitarias no veían: `work_mem`, que no es tope;
   la salud del histórico con la base colgada; y los hilos de cancelación sin límite. Ejecutar en Docker de verdad
   compensa.
@@ -52,7 +51,7 @@ de rama en los cuatro repositorios (necesita al director) → consola que miente
 tiempo límite (H6 de seguridad, vision) → M3 #14 (`__version__`).
 
 **Pendiente en producción** (desplegar no es posible desde la Raspberry): S1, S2, F1, M2 y S4 están en `main`
-pero no desplegados; producción sigue con la consola publicada en el host y sin topes.
+pero no desplegados; ver `docs/calidad/`.
 
 ## 10/12/2026 — Nace el equipo
 
