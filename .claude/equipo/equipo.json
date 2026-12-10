@@ -1,0 +1,9 @@
+{
+  "_leeme": "Configuración de este proyecto para el núcleo común (equipo-agentes). Umbrales más bajos que los de gipuzkoa mugituz (90 % / 98 %): misma cuenta de Claude y mugituz tiene prioridad (decisión del equipo, 10/12/2026).",
+  "nombre": "uns-equipo",
+  "carpeta": "~/plataforma",
+  "umbrales": {
+    "five_hour": {"ahorro": 0.70, "pausa": 0.85},
+    "seven_day": {"ahorro": 0.70, "pausa": 0.85}
+  }
+}

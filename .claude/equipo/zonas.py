@@ -1,18 +1,23 @@
-"""Zonas del equipo de la plataforma UNS: qué agente es dueño de cada ruta de los cuatro repositorios.
+"""Zonas del equipo: qué agente es dueño de cada ruta del proyecto (equipo-agentes, núcleo común).
 
 Tres usos:
   zonas.py                         hook PreToolUse: lee la llamada por stdin y bloquea (código 2) un
                                    Edit/Write de un agente fuera de su zona
-  zonas.py dueno RUTA...           dice el dueño de cada ruta («repositorio/ruta»)
-  zonas.py comprobar AGENTE [BASE] en el repositorio actual (o su worktree), lista los ficheros del diff
+  zonas.py dueno RUTA...           dice el dueño de cada ruta (tal como se escribe en el mapa)
+  zonas.py comprobar AGENTE [BASE] en el árbol actual (repositorio o worktree), lista los ficheros del diff
                                    BASE...HEAD (por defecto origin/main, renombrados por los dos lados) que no
                                    son de AGENTE; código 1 si hay alguno
 
-Las rutas del mapa (zonas.json) empiezan por el nombre del repositorio. El repositorio de un fichero se deduce
-de su `.git`: una carpeta (copia normal) o un fichero que apunta a `<repo>/.git/worktrees/<x>` (worktree); si
-la carpeta tiene otro nombre, del remoto `origin`. Gana el patrón más específico: primero los que no llevan
-`**`, después el que tenga más caracteres fijos.
-Las rutas se resuelven con sus enlaces simbólicos (`~/plataforma/.claude` es un enlace a la demo).
+El mapa (zonas.json, junto a este fichero) tiene dos formas:
+- Un repositorio: rutas relativas a la raíz del árbol que contiene el mapa en `.claude/equipo/zonas.json` (el
+  repositorio o un worktree suyo, también dentro de `.claude/worktrees/`).
+- Varios repositorios (clave «repos»): rutas `repositorio/ruta`. El repositorio se deduce de su `.git`: una
+  carpeta, o un fichero que apunta a `<repo>/.git/worktrees/<x>`; si la carpeta tiene otro nombre, del remoto
+  `origin`.
+Gana el patrón más específico: primero los que no llevan `**`, después el que tenga más caracteres fijos.
+«compartidos» amplía quién escribe: una lista de rutas que puede tocar cualquier dueño, o un diccionario
+patrón → agentes que, además del dueño, pueden escribirlo.
+Las rutas se resuelven con sus enlaces simbólicos: un enlace no sirve para salir de la zona.
 El hook no ve lo que se escribe con Bash; por eso el revisor comprueba siempre el diff con `comprobar`.
 """
 
@@ -49,7 +54,7 @@ def _peso(patron):
 
 
 def dueno(ruta, mapa):
-    """Agente dueño de «repositorio/ruta», o None si nadie la tiene."""
+    """Agente dueño de una ruta del mapa, o None si nadie la tiene."""
     mejor, peso = None, None
     for agente, patrones in mapa["zonas"].items():
         for patron in patrones:
@@ -59,13 +64,39 @@ def dueno(ruta, mapa):
 
 
 def puede_escribir(agente, ruta, mapa):
-    """El dueño, y además los agentes que `compartidos` añade a un patrón (p. ej. el maestro, la versión)."""
     if dueno(ruta, mapa) == agente:
         return True
-    return any(
-        agente in agentes and _regex(patron).match(ruta)
-        for patron, agentes in mapa.get("compartidos", {}).items()
-    )
+    compartidos = mapa.get("compartidos", [])
+    if isinstance(compartidos, dict):
+        return any(agente in agentes and _regex(patron).match(ruta) for patron, agentes in compartidos.items())
+    return ruta in compartidos
+
+
+# --- Un repositorio -------------------------------------------------------------------------------------------
+
+
+def raiz_de(ruta):
+    """Raíz del árbol del equipo que contiene la ruta (repositorio o worktree con el mapa), o None."""
+    actual = os.path.dirname(os.path.realpath(ruta))
+    while True:
+        if os.path.exists(os.path.join(actual, ".git")):
+            return actual if os.path.isfile(os.path.join(actual, ".claude", "equipo", "zonas.json")) else None
+        padre = os.path.dirname(actual)
+        if padre == actual:
+            return None
+        actual = padre
+
+
+def relativa(ruta, raiz):
+    """Ruta relativa a la raíz con «/», o None si está fuera."""
+    absoluta = os.path.normcase(os.path.realpath(ruta))
+    base = os.path.normcase(os.path.realpath(raiz))
+    if absoluta != base and not absoluta.startswith(base + os.sep):
+        return None
+    return os.path.relpath(os.path.realpath(ruta), os.path.realpath(raiz)).replace(os.sep, "/")
+
+
+# --- Varios repositorios --------------------------------------------------------------------------------------
 
 
 def repositorio_de(ruta):
@@ -113,13 +144,18 @@ def nombre_del_repositorio(ruta, mapa):
     return (repo, raiz) if repo in mapa["repos"] else (None, raiz)
 
 
+# --- Común ----------------------------------------------------------------------------------------------------
+
+
 def ruta_del_equipo(ruta, mapa):
-    """«repositorio/ruta» si la ruta está en uno de los repositorios del equipo, o None."""
-    repo, raiz = nombre_del_repositorio(ruta, mapa)
-    if repo is None:
-        return None
-    rel = os.path.relpath(os.path.realpath(ruta), raiz).replace(os.sep, "/")
-    return f"{repo}/{rel}"
+    """La ruta tal como se escribe en el mapa, o None si no está en el proyecto (borradores, otros árboles)."""
+    if "repos" in mapa:
+        repo, raiz = nombre_del_repositorio(ruta, mapa)
+        if repo is None:
+            return None
+        return f"{repo}/{relativa(ruta, raiz)}"
+    raiz = raiz_de(ruta)
+    return None if raiz is None else relativa(ruta, raiz)
 
 
 def decidir(llamada, mapa):
@@ -135,7 +171,7 @@ def decidir(llamada, mapa):
         ruta = os.path.join(llamada.get("cwd") or os.getcwd(), ruta)
     completa = ruta_del_equipo(ruta, mapa)
     if completa is None:
-        return None  # fuera de los repositorios del equipo (borradores): no es zona de nadie
+        return None  # fuera del proyecto: no es zona de nadie
     if puede_escribir(agente, completa, mapa):
         return None
     propietario = dueno(completa, mapa) or "nadie (falta en .claude/equipo/zonas.json)"
@@ -168,7 +204,7 @@ def _hook():
         return 0  # sin llamada legible no se bloquea a ciegas
     try:
         motivo = decidir(llamada, cargar())
-    except Exception as error:  # noqa: BLE001 — un fallo del control no puede dejar escribir a un agente sin comprobar
+    except Exception as error:  # noqa: BLE001 — un fallo del control no puede dejar escribir sin comprobar
         if not llamada.get("agent_type"):
             return 0
         motivo = f"No se pudo comprobar la zona ({error!r}); avisa al maestro."
@@ -191,11 +227,14 @@ def main(argv):
         if agente not in mapa["zonas"]:
             print(f"Agente desconocido: {agente}", file=sys.stderr)
             return 2
-        repo, _ = nombre_del_repositorio(os.path.join(os.getcwd(), "x"), mapa)
-        if repo is None:
-            print("Ejecútalo dentro de uno de los repositorios del equipo (o su worktree)", file=sys.stderr)
-            return 2
-        malos = fuera_de_zona(agente, [f"{repo}/{f}" for f in ficheros_del_diff(base)], mapa)
+        prefijo = ""
+        if "repos" in mapa:
+            repo, _ = nombre_del_repositorio(os.path.join(os.getcwd(), "x"), mapa)
+            if repo is None:
+                print("Ejecútalo dentro de uno de los repositorios del equipo (o su worktree)", file=sys.stderr)
+                return 2
+            prefijo = f"{repo}/"
+        malos = fuera_de_zona(agente, [prefijo + f for f in ficheros_del_diff(base)], mapa)
         for f in malos:
             print(f"{f}\t{dueno(f, mapa) or 'SIN DUEÑO'}")
         return 1 if malos else 0
