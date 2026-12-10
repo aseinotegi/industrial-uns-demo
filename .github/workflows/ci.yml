@@ -60,10 +60,10 @@ jobs:
       # El script sale de este workflow, no de demo_ref: así sirve también para
       # ramas de la demo que aún no lo tienen.
       - run: cp .github/scripts/satelites-desde-ramas.sh "$RUNNER_TEMP/"
-      - if: inputs.demo_ref != ''
+      - if: true
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.demo_ref }}
+          ref: ${{ inputs.demo_ref || 'planta/screaming-architecture' }}
       - name: Satélites desde sus ramas (override de Compose)
         shell: bash
         run: '"$RUNNER_TEMP/satelites-desde-ramas.sh" "$RUNNER_TEMP/satelites.yml"'
