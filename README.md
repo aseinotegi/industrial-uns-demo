@@ -177,15 +177,13 @@ Not done yet: centralised audit logs. The CI checks the rest on every push: anon
 
 ```text
 src/uns_demo/
-  uns.py        the namespace and the message contract
-  bus.py        MQTT for every service: user, Last Will status, retained or live-only subscriptions
-  world.py      simulated plant: process, S7 PLC (DB1), camera from the dataset, valve
-  plant.py      plant map and route geometry (config/planta.yaml)
-  robot.py      walks the route, photos, missions, battery; serves its photos and map
-  sim.py        demo controls (scenario, disturbance) through the UNS
-  rules.py      rules engine: pure evaluation, whitelist, rules over MQTT
-  historian.py  UNS → TimescaleDB, batched and resilient
-  tree.py       prints the namespace
+  compartido/   uns.py (the namespace and the message contract), mqtt.py (MQTT for every service)
+  mundo/        world.py (simulated plant: process, S7 PLC, camera, valve), sim.py (demo controls through the UNS)
+  planta/       plant.py: plant map and route geometry (config/planta.yaml)
+  robot/        robot.py: walks the route, photos, missions, battery; serves its photos and map
+  reglas/       rules.py: rules engine, pure evaluation, whitelist, rules over MQTT
+  historico/    historian.py: UNS to TimescaleDB, batched and resilient
+  arbol/        tree.py: prints the namespace
 config/         plant map, rules, gateway tags, inspector (replay / Ollama), broker users and ACL
 dataset/        photos with their true values and credits, PLC pressure profile, recorded answers
 grafana/        datasource and dashboard, provisioned

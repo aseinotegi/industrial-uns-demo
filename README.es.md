@@ -177,15 +177,13 @@ Falta: registros de auditoría centralizados. El CI comprueba el resto en cada p
 
 ```text
 src/uns_demo/
-  uns.py        el namespace y el contrato de mensajes
-  bus.py        MQTT para todos los servicios: usuario, estado con Last Will, retenidos o solo en vivo
-  world.py      planta simulada: proceso, PLC S7 (DB1), cámara desde el dataset, válvula
-  plant.py      plano de la planta y geometría de la ruta (config/planta.yaml)
-  robot.py      recorre la ruta, fotos, misiones, batería; sirve sus fotos y su plano
-  sim.py        controles de la demo (escenario, perturbación) a través del UNS
-  rules.py      motor de reglas: evaluación pura, lista blanca, reglas por MQTT
-  historian.py  UNS → TimescaleDB, por lotes y resistente
-  tree.py       imprime el namespace
+  compartido/   uns.py (el namespace y el contrato de mensajes), mqtt.py (MQTT para todos los servicios)
+  mundo/        world.py (planta simulada: proceso, PLC S7, cámara, válvula), sim.py (controles de la demo por el UNS)
+  planta/       plant.py: plano de la planta y geometría de la ruta (config/planta.yaml)
+  robot/        robot.py: recorre la ruta, fotos, misiones, batería; sirve sus fotos y su plano
+  reglas/       rules.py: motor de reglas, evaluación pura, lista blanca, reglas por MQTT
+  historico/    historian.py: UNS a TimescaleDB, por lotes y resistente
+  arbol/        tree.py: imprime el namespace
 config/         plano, reglas, variables de la pasarela, inspector (replay / Ollama), usuarios y ACL del broker
 dataset/        fotos con su valor real y sus créditos, perfil de presión del PLC, respuestas grabadas
 grafana/        origen de datos y panel, aprovisionados
