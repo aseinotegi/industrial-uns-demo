@@ -113,10 +113,9 @@ al motor de reglas…» tras reiniciar el broker (H4), y visión y PLC muestran 
   límite en memoria y no se guarda nada más. El `ping` sigue funcionando, así que
   `planta1/servicios/historian/db` dice `ok` y la consola enseña «Histórico online» mientras Grafana se queda plano.
   Solo se arregla reiniciando el historian, y se pierde lo que tenía en memoria.
-- **Reproducir** (comprobado):
+- **Reproducir** (comprobado): publicar con un usuario de servicio con permiso de escritura, bajo `planta1/#`,
+  un mensaje cuyo `value` de texto contenga un carácter NUL. Después:
   ```bash
-  docker compose exec -T broker mosquitto_pub -u robot-01 -P demo-robot-01 \
-    -t planta1/robots/robot-01/prueba -m '{"value":"a\u0000b"}'
   # filas de los últimos 20 s: 140 antes, 0 después de 30 s
   docker compose exec -T timescaledb psql -U uns -d uns -tAc \
     "SELECT count(*) FROM measurements WHERE time > now() - interval '20 s'"
