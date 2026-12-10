@@ -33,7 +33,7 @@ Leyenda: **comprobado** = ejecutado y visto; **leído** = comprobado leyendo el 
 
 | ID | Severidad | Qué | Estado | Dueño |
 | --- | --- | --- | --- | --- |
-| H1 | alta (casi crítica) | Grafana anónimo ejecuta SQL arbitrario; una sola petición hace que el sistema mate Postgres por falta de memoria | comprobado | operacion (+ planta) |
+| H1 | alta (casi crítica) | Grafana anónimo puede lanzar consultas de lectura libres, sin tope de memoria | comprobado | operacion (+ planta) |
 | H2 | alta | La composición pública publica la consola en `0.0.0.0:8000` y la consola se fía de `CF-Connecting-IP` | comprobado | operacion (+ consola) |
 | H3 | alta | Ningún contenedor tiene tope de memoria, CPU ni procesos | comprobado | operacion |
 | H4 | media | Las subidas de fotos se leen y decodifican enteras antes de comprobar el racionamiento: 30 subidas simultáneas = +500 MB | comprobado | consola |
@@ -51,7 +51,7 @@ Leyenda: **comprobado** = ejecutado y visto; **leído** = comprobado leyendo el 
 
 ## Hallazgos
 
-### H1 · Grafana anónimo ejecuta SQL arbitrario; una petición tumba Postgres (alta, casi crítica)
+### H1 · Grafana anónimo puede lanzar consultas de lectura libres, sin tope de memoria (alta, casi crítica)
 
 - **Dónde**: `industrial-uns-demo/docker-compose.yml:202-203` (`GF_AUTH_ANONYMOUS_ENABLED`, rol `Viewer`),
   `docker-compose.publico.yml:73-87` (lo endurece, pero mantiene el anónimo),
@@ -60,32 +60,22 @@ Leyenda: **comprobado** = ejecutado y visto; **leído** = comprobado leyendo el 
 - **Qué pasa**: en Grafana OSS un `Viewer` puede consultar cualquier fuente de datos con `POST /api/ds/query`, y
   esa petición lleva el SQL que quiera el cliente. En la demo pública cualquiera en internet es `Viewer`
   anónimo de `demo-grafana.andersein.com`. Los controles que hay (solo lectura, 5 s, 10 conexiones) impiden
-  escribir y las consultas largas, pero **no la memoria**: una agregación grande en 5 s consume cientos de MB.
+  escribir y las consultas largas, pero **no la memoria**.
 - **Comprobado** (Grafana 13.2.5 y Postgres 16 aislados, configuración de producción):
-  - `select current_user, version()` → `grafana`, versión de Postgres: SQL libre de un anónimo.
-  - `insert into events ...` → `permission denied` (la prueba negativa de escritura se cumple).
-  - `select pg_sleep(10)` → cortada a los 5 s (el tope de tiempo se cumple).
-  - `select length(string_agg(repeat('x',1000), '')) from generate_series(1,400000)` → el contenedor de Postgres
-    (con 256 MB de tope) **muere por falta de memoria** (`OOMKilled=true`), el postmaster reinicia en modo
-    recuperación y cierra todas las conexiones (también la del historian).
-  - `GET /api/datasources/uid/timescale`, `/api/datasources`, `/api/plugins`, `/api/search` → 200 a un anónimo
-    (servidor, usuario y base de la fuente de datos; sin la contraseña).
-- **Reproducción** (en local, nunca contra la demo pública):
-
-  ```sh
-  curl -s -X POST -H 'Content-Type: application/json' http://localhost:3000/api/ds/query -d \
-   '{"queries":[{"refId":"A","datasource":{"uid":"timescale"},"format":"table",
-     "rawSql":"select length(string_agg(repeat('"'"'x'"'"',1000), '"'"''"'"')) from generate_series(1,400000)"}],
-     "from":"now-1h","to":"now"}'
-  docker inspect <contenedor timescaledb> --format '{{.State.OOMKilled}}'
-  ```
-
-- **Impacto para quien visita**: en producción `timescaledb` **no tiene tope de memoria** (H3). Diez peticiones
-  simultáneas (el límite de conexiones del rol) de hasta ~1 GB cada una (`repeat` llega a 1 GB) pueden agotar la
-  memoria de la Raspberry: cae el histórico y Grafana, y el killer de memoria del sistema puede llevarse
-  cualquier proceso, incluida la demo entera o gipuzkoa mugituz. Es explotable desde internet sin cuenta y con
-  una herramienta tan simple como `curl`. **Sospechado**: el efecto exacto en la Raspberry de producción
-  (memoria libre, swap, qué mata primero el kernel) no se ha medido.
+  - Un anónimo puede ejecutar SQL de lectura libre a través de Grafana.
+  - Las escrituras se rechazan (`permission denied`): la prueba negativa de escritura se cumple.
+  - Las consultas largas se cortan a los 5 s: el tope de tiempo se cumple.
+  - Una agregación que construye en memoria un resultado de cientos de MB en menos de 5 s hace que el sistema
+    mate el proceso de Postgres por falta de memoria (`OOMKilled=true`); el postmaster se reinicia en modo
+    recuperación y cierra todas las conexiones, también la del historian.
+  - Las API de fuentes de datos, plugins y búsqueda responden 200 a un anónimo (servidor, usuario y base de la
+    fuente de datos; sin la contraseña).
+- **Reproducción**: no se publica. La consulta exacta irá en la prueba de regresión del PR que lo arregle; quien
+  la necesite antes, que la pida al analista. Solo en local, nunca contra la demo pública.
+- **Impacto para quien visita**: en producción `timescaledb` **no tiene tope de memoria** (H3). Unas pocas
+  consultas así a la vez pueden agotar la memoria de la Raspberry: cae el histórico y Grafana, y el sistema puede
+  matar cualquier proceso, incluida la demo entera o gipuzkoa mugituz. No hace falta cuenta. **Sospechado**: el
+  efecto exacto en la Raspberry de producción (memoria libre, swap, qué mata primero el kernel) no se ha medido.
 - **Arreglo sugerido** (por orden de efecto):
   1. Inmediato (operacion): topes de memoria y CPU a `timescaledb` y `grafana` (H3), para que lo peor sea que se
      reinicie la base, no la máquina. En el rol: `ALTER ROLE grafana SET work_mem = '4MB'`,
@@ -110,9 +100,8 @@ Leyenda: **comprobado** = ejecutado y visto; **leído** = comprobado leyendo el 
   - `docker compose -f docker-compose.yml -f docker-compose.publico.yml config` (con valores ficticios) →
     `console ports=[{'target': 8000, 'published': '8000'}]`, sin `host_ip`: **todas las interfaces**. Es el único
     servicio con puerto publicado.
-  - Con `create_app(Settings({"SHOWROOM": "true", "DISTURB_COOLDOWN_S": "0", "DISTURB_PER_VISITOR_HOUR": "1"}))`
-    y `TestClient`: dos peticiones con `CF-Connecting-IP: 1.1.1.1` → la segunda da 429; con `2.2.2.2` y
-    `3.3.3.3` vuelven a pasar. El límite por visitante es el valor de una cabecera que pone el cliente.
+  - Con la consola en modo escaparate y `TestClient`: al cambiar el valor de `CF-Connecting-IP`, el límite por
+    visitante deja de aplicarse. Ese límite depende de una cabecera que pone el propio cliente.
 - **Impacto**: quien llegue al puerto 8000 de la Raspberry (la red de casa seguro; internet si el router lo
   reenvía, **sospechado**, no se ha comprobado) entra sin pasar por Cloudflare y elige su «IP» en cada petición:
   se salta los límites por visitante de ensayos y perturbación y puede gastar él solo los presupuestos globales
@@ -147,11 +136,10 @@ Leyenda: **comprobado** = ejecutado y visto; **leído** = comprobado leyendo el 
 - **Comprobado**: consola local con `SHOWROOM=true`, `UPLOADS=true`; 30 peticiones simultáneas de 8 MB a
   `POST /api/vision/ensayos` → todas acaban en 429, pero la memoria del proceso sube de 58 MB a **556 MB** de
   pico (~16 MB por petición).
-- **Reproducción**: el script está descrito arriba; en resumen, `uvicorn` con `create_app(Settings({"SHOWROOM":
-  "true", "UPLOADS": "true"}), mqtt=False)` y 30 `curl --data-binary @big.json` en paralelo; mirar `VmHWM` en
-  `/proc/<pid>/status`.
-- **Impacto**: unos cientos de subidas a la vez (fáciles desde unas pocas máquinas, incluso a través de
-  Cloudflare) se acercan a varios GB en la consola, que no tiene tope (H3). Cae la consola o la Raspberry.
+- **Reproducción**: consola local en modo escaparate con subidas activas, varias subidas grandes en paralelo,
+  mirando el pico de memoria del proceso (`VmHWM` en `/proc/<pid>/status`). Solo en local.
+- **Impacto**: la memoria crece con cada subida simultánea, aunque se rechace, y la consola no tiene tope (H3):
+  con bastantes subidas a la vez puede caer la consola o, en el peor caso, afectar a la Raspberry.
 - **Arreglo sugerido** (consola): rechazar antes de leer el cuerpo: en el middleware, si el `Content-Length`
   supera `SMALL_BODY_BYTES` y ya hay una subida en curso (semáforo de 1–2) o el visitante está racionado, 429 sin
   leer el cuerpo; bajar el límite (reducir la foto en el navegador a 2–3 MB es suficiente para el modelo).
