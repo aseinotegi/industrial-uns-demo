@@ -21,6 +21,13 @@ comprobación local como garantía de producción; lo pendiente sigue pendiente 
   productor antes que consumidor, compatibles hacia atrás mientras haya consumidores del formato viejo.
 - **Entradas acotadas** en todo lo que llega de internet (fotos, cuerpos, reglas, frecuencia): límites de tamaño,
   presupuesto y errores HTTP definidos.
+- **Arquitectura que grita (Screaming Architecture).** Las carpetas cuentan de qué va cada repositorio, no con
+  qué está hecho: se organizan por dominio (historia, planta, visión, reglas, robot, PLC, UNS, histórico…), no por
+  tipo técnico (`components/`, `hooks/`, `utils/`, `routes/`). Cada dominio guarda junto lo suyo: interfaz, acceso a
+  datos, lógica y pruebas. La lógica de dominio no importa marcos ni E/S (React, FastAPI, MQTT, base de datos); lo
+  hacen los adaptadores del borde. Un dominio no entra en las tripas de otro: usa lo que este expone. Lo que usan dos
+  o más dominios va a `compartido/`. Las reorganizaciones van en commits solo de movimientos (`git mv` e imports),
+  separadas de los cambios de comportamiento.
 - **Entorno de referencia**: Python 3.10–3.13 (matriz de CI), `ruff check` y `ruff format --check` con la
   configuración de cada `pyproject.toml`; en la consola, además, la compilación y las pruebas de la web.
 - **Cada PR** explica el problema, el comportamiento resultante, las pruebas ejecutadas y las limitaciones, y
