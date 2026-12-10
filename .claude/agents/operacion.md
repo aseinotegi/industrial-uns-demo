@@ -34,7 +34,12 @@ El «Resumen para el maestro» de CLAUDE.md.
 
 ## Docker compartido
 El Docker sin root del usuario `uns` lo comparten todos los agentes, y en la Raspberry los puertos 8000, 3000 y 1883
-del host son de **producción**. Levanta la demo siempre con tu propio nombre de proyecto (`docker compose -p <agente>-<tema>`)
-y con puertos del host distintos, y apunta la prueba de humo a esos puertos. No consultes nunca localhost:8000/3000/1883
-creyendo que es tu demo. Al acabar: `docker compose -p … down -v` de tu proyecto. **Nunca** `docker system prune`,
-`docker image prune -a` ni `docker volume prune`: borran el trabajo de otros. Archivos temporales, en tu propia carpeta.
+del host son de **producción**.
+- **No ejecutes `scripts/smoke-test.sh` en la Raspberry** mientras la prueba de humo y el Compose no acepten los
+  puertos por variable (M1, #9): consultaría la consola de producción. La prueba de humo la hace la CI (job `demo`);
+  léela con `gh run view --log`.
+- Si levantas contenedores: `export COMPOSE_PROJECT_NAME=<agente>-<tema>` antes de cualquier `docker compose` (así
+  también lo heredan los scripts), un override fuera del repositorio con puertos del host libres, y al acabar
+  `docker compose down -v` de ese mismo proyecto.
+- **Nada que no sea de tu proyecto**: ningún `prune` (system, image, builder, container, volume, network), ni
+  `rm`/`rmi`/`volume rm` sobre lo de otros. Archivos temporales, en tu propia carpeta.
