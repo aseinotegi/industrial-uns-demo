@@ -2,6 +2,13 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.0.3 — 10/12/2026
+
+### Arreglos
+- `docker compose run --rm tree` vuelve a enseñar el árbol UNS de la planta. Entraba en el broker sin usuario, el
+  broker lo rechazaba y decía «el espacio de nombres está vacío». Ahora entra con su usuario de solo lectura y, si
+  el broker lo rechaza, lo dice. (#16, PR #17)
+
 ## 1.0.2 — 10/12/2026
 
 ### Arreglos

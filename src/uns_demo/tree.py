@@ -9,7 +9,11 @@ moment is enough to see the whole plant.
 from __future__ import annotations
 
 import argparse
+import os
+import sys
 import time
+
+import paho.mqtt.client as mqtt
 
 from . import uns
 from .uns import Message
@@ -50,15 +54,12 @@ def _quality(message: Message) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    import os
-
-    import paho.mqtt.client as mqtt
-
     parser = argparse.ArgumentParser(prog="uns-tree", description="Print the UNS as a tree")
     parser.add_argument("--wait", type=float, default=2.0, help="seconds to collect retained values")
     args = parser.parse_args(argv)
 
     values: dict[str, Message] = {}
+    refused: list[str] = []
 
     def on_message(client, userdata, msg) -> None:
         try:
@@ -66,13 +67,24 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             pass
 
+    def on_connect(client, userdata, flags, reason_code, properties=None) -> None:
+        if reason_code.is_failure:  # e.g. wrong user: say so, do not pretend the plant is empty
+            refused.append(str(reason_code))
+            return
+        client.subscribe(f"{uns.SITE}/#")
+
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"uns-tree-{os.getpid()}")
+    if os.environ.get("MQTT_USERNAME"):  # the broker has one user per service, with its ACL
+        client.username_pw_set(os.environ["MQTT_USERNAME"], os.environ.get("MQTT_PASSWORD"))
     client.on_message = on_message
-    client.on_connect = lambda c, *_: c.subscribe(f"{uns.SITE}/#")
+    client.on_connect = on_connect
     client.connect(os.environ.get("MQTT_HOST", "localhost"), int(os.environ.get("MQTT_PORT", "1883")))
     client.loop_start()
     time.sleep(args.wait)
     client.loop_stop()
+    if refused:
+        print(f"the broker refused the connection: {refused[0]}", file=sys.stderr)
+        return 1
     print(render(values) or "(the namespace is empty: is the demo running?)")
     return 0
 
