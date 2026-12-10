@@ -1,0 +1,104 @@
+{
+  "_leeme": "Dueño único de cada ruta, en los cuatro repositorios de la plataforma. Las rutas empiezan por el nombre del repositorio. Gana el patrón más específico (más caracteres fijos). Lo usan el hook de zonas y el revisor (python3 .claude/equipo/zonas.py). Solo lo modifica el maestro. «compartidos»: patrón → agentes que, además del dueño, pueden escribirlo.",
+  "repos": [
+    "industrial-uns-demo",
+    "plant-console",
+    "poi-vision-inspector",
+    "plc-mqtt-gateway"
+  ],
+  "compartidos": {
+    "*/pyproject.toml": [
+      "maestro"
+    ]
+  },
+  "zonas": {
+    "maestro": [
+      "industrial-uns-demo/CLAUDE.md",
+      "industrial-uns-demo/AGENTS.md",
+      "industrial-uns-demo/.claude/**",
+      "industrial-uns-demo/tests/test_equipo_zonas.py",
+      "industrial-uns-demo/docs/diario.md",
+      "industrial-uns-demo/docs/decisiones.md",
+      "industrial-uns-demo/docs/equipo/**",
+      "industrial-uns-demo/CHANGELOG.md",
+      "plant-console/CHANGELOG.md",
+      "poi-vision-inspector/CHANGELOG.md",
+      "plc-mqtt-gateway/CHANGELOG.md"
+    ],
+    "planta": [
+      "industrial-uns-demo/src/**",
+      "industrial-uns-demo/tests/**",
+      "industrial-uns-demo/config/planta.yaml",
+      "industrial-uns-demo/config/rules.yaml",
+      "industrial-uns-demo/config/servicios.yaml",
+      "industrial-uns-demo/config/plc-gateway.yaml",
+      "industrial-uns-demo/dataset/plc/**",
+      "industrial-uns-demo/README.md",
+      "industrial-uns-demo/README.es.md",
+      "plc-mqtt-gateway/**"
+    ],
+    "vision": [
+      "poi-vision-inspector/**",
+      "industrial-uns-demo/config/inspector*.yaml",
+      "industrial-uns-demo/dataset/fotos.csv",
+      "industrial-uns-demo/dataset/fotos/**",
+      "industrial-uns-demo/dataset/respuestas-de-prueba.json",
+      "industrial-uns-demo/scripts/grabar-respuestas.py"
+    ],
+    "consola": [
+      "plant-console/**"
+    ],
+    "operacion": [
+      "industrial-uns-demo/Dockerfile",
+      "plant-console/Dockerfile",
+      "poi-vision-inspector/Dockerfile",
+      "plc-mqtt-gateway/Dockerfile",
+      "industrial-uns-demo/.dockerignore",
+      "plant-console/.dockerignore",
+      "poi-vision-inspector/.dockerignore",
+      "plc-mqtt-gateway/.dockerignore",
+      "industrial-uns-demo/docker-compose*.yml",
+      "plant-console/docker-compose*.yml",
+      "poi-vision-inspector/docker-compose*.yml",
+      "plc-mqtt-gateway/docker-compose*.yml",
+      "industrial-uns-demo/.github/**",
+      "plant-console/.github/**",
+      "poi-vision-inspector/.github/**",
+      "plc-mqtt-gateway/.github/**",
+      "industrial-uns-demo/.gitignore",
+      "plant-console/.gitignore",
+      "poi-vision-inspector/.gitignore",
+      "plc-mqtt-gateway/.gitignore",
+      "industrial-uns-demo/.gitattributes",
+      "plant-console/.gitattributes",
+      "poi-vision-inspector/.gitattributes",
+      "plc-mqtt-gateway/.gitattributes",
+      "industrial-uns-demo/LICENSE",
+      "plant-console/LICENSE",
+      "poi-vision-inspector/LICENSE",
+      "plc-mqtt-gateway/LICENSE",
+      "industrial-uns-demo/pyproject.toml",
+      "plant-console/pyproject.toml",
+      "poi-vision-inspector/pyproject.toml",
+      "plc-mqtt-gateway/pyproject.toml",
+      "industrial-uns-demo/build/**",
+      "plant-console/build/**",
+      "poi-vision-inspector/build/**",
+      "plc-mqtt-gateway/build/**",
+      "industrial-uns-demo/.env.example",
+      "industrial-uns-demo/config/mosquitto/**",
+      "industrial-uns-demo/grafana/**",
+      "industrial-uns-demo/scripts/smoke-test.sh",
+      "industrial-uns-demo/docs/despliegue.md",
+      "plc-mqtt-gateway/docker/**",
+      "plant-console/web/package.json",
+      "plant-console/web/package-lock.json"
+    ],
+    "analista": [
+      "industrial-uns-demo/docs/analisis/**"
+    ],
+    "revisor": [
+      "industrial-uns-demo/docs/calidad/**"
+    ]
+  }
+}
