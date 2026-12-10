@@ -2,6 +2,18 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.0 — 10/12/2026
+
+### Novedades
+- El Compose acepta `CONSOLE_PORT`, `GRAFANA_PORT` y `BROKER_PORT` (por defecto 8000, 3000 y 1883) para levantar
+  la demo junto a otra sin chocar. Ver la cabecera de `docker-compose.yml` y `.env.example`. (#9, PR #25)
+
+### Arreglos
+- La prueba de humo (`scripts/smoke-test.sh`) sale en rojo y dice qué ha fallado si falla cualquier comprobación;
+  antes daba verde con la consola, Grafana o la segmentación rotas. Exige además todas las etiquetas del PLC en el
+  histórico, la inspección de PI-104 y el árbol UNS con `planta1/`, y pregunta a Compose en qué puertos están sus
+  servicios. Un trabajo nuevo de la CI (`demo-rojo`) comprueba que de verdad sale en rojo. (#9, PR #25)
+
 ## 1.0.4 — 10/12/2026
 
 ### Seguridad
