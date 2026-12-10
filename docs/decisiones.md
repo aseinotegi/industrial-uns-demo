@@ -12,6 +12,7 @@ Separa las decisiones del director de las del equipo (IA). Las escribe el maestr
 - **10/12/2026**: los cuatro repositorios se organizan con Screaming Architecture: carpetas por dominio, no por tipo
   técnico. Regla en AGENTS.md. Se aplica primero en la web de la consola, dentro del rediseño (plant-console#4).
   Después, repositorio a repositorio, en PR solo de movimientos.
+
 - **10/12/2026**: rediseño de la consola con la propuesta B (industrial-uns-demo#31), con fondo azul noche, color
   de acción cian como andersein.com y el titular «Sobrepresión en la línea 104, paso a paso». Los textos de la demo
   tienen que sonar escritos por una persona.

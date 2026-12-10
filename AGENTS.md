@@ -23,11 +23,20 @@ comprobación local como garantía de producción; lo pendiente sigue pendiente 
   presupuesto y errores HTTP definidos.
 - **Arquitectura que grita (Screaming Architecture).** Las carpetas cuentan de qué va cada repositorio, no con
   qué está hecho: se organizan por dominio (historia, planta, visión, reglas, robot, PLC, UNS, histórico…), no por
-  tipo técnico (`components/`, `hooks/`, `utils/`, `routes/`). Cada dominio guarda junto lo suyo: interfaz, acceso a
-  datos, lógica y pruebas. La lógica de dominio no importa marcos ni E/S (React, FastAPI, MQTT, base de datos); lo
-  hacen los adaptadores del borde. Un dominio no entra en las tripas de otro: usa lo que este expone. Lo que usan dos
-  o más dominios va a `compartido/`. Las reorganizaciones van en commits solo de movimientos (`git mv` e imports),
-  separadas de los cambios de comportamiento.
+  tipo técnico (`components/`, `hooks/`, `utils/`, `routes/`). Las carpetas nuevas de dominio van en castellano, sin
+  tildes y en minúscula (`vision/`, `reglas/`, `compartido/`). Un dominio no entra en las tripas de otro: usa lo que
+  ese expone (`index.ts`, `__init__.py`). Lo que usan dos o más dominios va a `compartido/`.
+  - **Adaptadores y lógica.** Dentro de cada dominio, el código que habla con un marco o con E/S va en ficheros con
+    el nombre de lo que adapta: `api.ts`, `http.py`, `mqtt.py`, `db.py`, `s7.py`, y los componentes de React en
+    `.tsx`. El resto es lógica de dominio y no importa React, FastAPI, paho, psycopg, snap7 ni red. Cada repositorio
+    lo comprueba con una prueba de arquitectura que lee los imports.
+  - **Pruebas.** En la web van junto al código (`*.test.ts`). En Python van en `tests/<dominio>/`, para que
+    `testpaths` las siga recogiendo. Un commit de movimientos recoge las mismas pruebas antes y después: se compara
+    `pytest --collect-only -q` y el recuento de `npm test`, y se pone la cifra en el PR. Un PR de movimientos pasa
+    también la prueba de humo, porque puede cambiar los puntos de entrada de los Dockerfile y del Compose. Antes de
+    mover nada se ajusta `zonas.json`.
+  - **Movimientos aparte.** Las reorganizaciones van en commits que solo mueven ficheros (`git mv` e imports),
+    separados de los cambios de comportamiento.
 - **Entorno de referencia**: Python 3.10–3.13 (matriz de CI), `ruff check` y `ruff format --check` con la
   configuración de cada `pyproject.toml`; en la consola, además, la compilación y las pruebas de la web.
 - **Cada PR** explica el problema, el comportamiento resultante, las pruebas ejecutadas y las limitaciones, y
