@@ -485,7 +485,7 @@ def make_handler(line: Line, camera: Camera, plant: dict | None = None) -> type[
 
 def main(argv: list[str] | None = None) -> int:
     from ..compartido.mqtt import setup_logging, stop_on_signal
-    from .plant import load_plant
+    from ..planta import load_plant
 
     parser = argparse.ArgumentParser(
         prog="uns-world", description="Simulated plant: line 104, tank, pump, PLC and the round's photos"
