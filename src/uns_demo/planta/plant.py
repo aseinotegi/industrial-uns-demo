@@ -101,7 +101,7 @@ def default_path() -> Path:
     here = Path("config/planta.yaml")
     if here.exists():
         return here
-    return Path(__file__).resolve().parents[2] / "config" / "planta.yaml"  # tests from elsewhere
+    return Path(__file__).resolve().parents[3] / "config" / "planta.yaml"  # tests from elsewhere
 
 
 def load_plant(path: Path | None = None) -> Plant:

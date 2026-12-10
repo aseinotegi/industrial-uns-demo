@@ -20,7 +20,7 @@ gateway:
   reconnect_max_s: 15
 
 tags:
-  # DB1 of PLC-1, as packed by the simulated plant (src/uns_demo/world.py)
+  # DB1 of PLC-1, as packed by the simulated plant (src/uns_demo/mundo/world.py)
   - { name: pt_104_presion,     address: DB1.DBD0,   type: REAL, unit: bar, deadband: 0.02,
       topic: planta1/exterior/pt-104/presion }
   - { name: pt_104_alarma_alta, address: DB1.DBX4.0, type: BOOL,

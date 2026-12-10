@@ -44,8 +44,8 @@ from pathlib import Path
 
 import yaml
 
-from . import uns
-from .uns import Message
+from ..compartido import uns
+from ..compartido.uns import Message
 
 log = logging.getLogger("rules")
 
@@ -365,7 +365,7 @@ def main() -> int:
     import os
     import shutil
 
-    from .bus import Bus, setup_logging, stop_on_signal
+    from ..compartido.mqtt import Bus, setup_logging, stop_on_signal
 
     setup_logging()
     path = Path(os.environ.get("RULES_FILE", "config/rules.yaml"))

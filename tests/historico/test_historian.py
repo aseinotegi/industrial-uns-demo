@@ -2,9 +2,9 @@ import json
 import threading
 from datetime import timezone
 
-from uns_demo import uns
-from uns_demo.historian import Historian, to_row
-from uns_demo.uns import Message
+from uns_demo.compartido import uns
+from uns_demo.compartido.uns import Message
+from uns_demo.historico.historian import Historian, to_row
 
 
 def test_numbers_go_to_measurements():
@@ -157,7 +157,7 @@ def test_the_queue_has_a_cap_and_drops_the_oldest():
 
 
 def test_connection_limits_are_set():
-    from uns_demo.historian import connect_kwargs
+    from uns_demo.historico.historian import connect_kwargs
 
     kwargs = connect_kwargs()
     assert 0 < kwargs["connect_timeout"] <= 10 and kwargs["keepalives"] == 1

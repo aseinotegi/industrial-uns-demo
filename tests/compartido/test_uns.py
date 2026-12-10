@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from uns_demo import uns
-from uns_demo.uns import Message
+from uns_demo.compartido import uns
+from uns_demo.compartido.uns import Message
 
 
 def test_namespace_follows_site_area_device_value():

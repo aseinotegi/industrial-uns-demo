@@ -22,14 +22,14 @@ import os
 import urllib.error
 import urllib.request
 
-from . import uns
-from .uns import Message
+from ..compartido import uns
+from ..compartido.uns import Message
 
 log = logging.getLogger("sim")
 
 
 def main() -> int:
-    from .bus import Bus, setup_logging, stop_on_signal
+    from ..compartido.mqtt import Bus, setup_logging, stop_on_signal
 
     setup_logging()
     world = os.environ.get("WORLD_URL", "http://localhost:8080")

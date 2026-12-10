@@ -22,12 +22,12 @@ keywords = ["uns", "unified-namespace", "mqtt", "iiot", "plc", "timescaledb", "i
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
-uns-world = "uns_demo.world:main"
-uns-robot = "uns_demo.robot:main"
-uns-sim = "uns_demo.sim:main"
-uns-rules = "uns_demo.rules:main"
-uns-historian = "uns_demo.historian:main"
-uns-tree = "uns_demo.tree:main"
+uns-world = "uns_demo.mundo.world:main"
+uns-robot = "uns_demo.robot.robot:main"
+uns-sim = "uns_demo.mundo.sim:main"
+uns-rules = "uns_demo.reglas.rules:main"
+uns-historian = "uns_demo.historico.historian:main"
+uns-tree = "uns_demo.arbol.tree:main"
 
 [project.urls]
 Homepage = "https://andersein.com"
