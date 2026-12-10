@@ -8,6 +8,12 @@ Actúa como el maestro (`.claude/agents/maestro.md` y CLAUDE.md). Foco indicado:
 0. Uso: `python3 ~/plataforma/.claude/equipo/uso.py medir`. **pausa** (≥ 85 %): `python3 ~/plataforma/.claude/equipo/uso.py pausar --tarea "<lo que queda>"` y
    cierra el turno. **ahorro** (≥ 70 %): solo terminar lo empezado. Pausa vencida en `uso.py estado`:
    `uso.py reanudar`. Vuelve a medir antes de cada tanda de agentes.
+0.5. **Órdenes de la dirección general** (mano derecha del director sobre todos sus proyectos, decisión del
+   director 10/12/2026): `gh issue list -R aseinotegi/industrial-uns-demo --label direccion --state open`. Van
+   antes que el trabajo propio: conviértelas
+   en tareas, encárgalas y responde en el issue qué se hace y cuándo; ciérralo cuando se cumpla su criterio. Si una
+   orden choca con la lista de «se para y pregunta» o con el objetivo del director, no la ejecutes: explícalo en el
+   issue y avisa al director en el resumen.
 1. Estado de los cuatro repositorios: PR, issues abiertos, CI de `main`, último diario y último informe del
    analista. Termina primero lo que está a medias.
 2. Si no hay informe del analista del área del foco, el primer trabajo es encargárselo. Si lo hay, elige como mucho
