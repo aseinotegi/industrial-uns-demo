@@ -2,6 +2,35 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.0 — 10/12/2026
+
+### Novedades
+- El Compose acepta `CONSOLE_PORT`, `GRAFANA_PORT` y `BROKER_PORT` (por defecto 8000, 3000 y 1883) para levantar
+  la demo junto a otra sin chocar. Ver la cabecera de `docker-compose.yml` y `.env.example`. (#9, PR #25)
+
+### Arreglos
+- La prueba de humo (`scripts/smoke-test.sh`) sale en rojo y dice qué ha fallado si falla cualquier comprobación;
+  antes daba verde con la consola, Grafana o la segmentación rotas. Exige además todas las etiquetas del PLC en el
+  histórico, la inspección de PI-104 y el árbol UNS con `planta1/`, y pregunta a Compose en qué puertos están sus
+  servicios. Un trabajo nuevo de la CI (`demo-rojo`) comprueba que de verdad sale en rojo. (#9, PR #25)
+
+## 1.0.4 — 10/12/2026
+
+### Seguridad
+- Cada contenedor de la demo tiene tope de memoria, CPU y procesos: un servicio desbocado ya no puede tumbar la
+  máquina. La demo local suma unos 2,5 GiB y 2 núcleos como máximo. (#3, PR #23)
+- En la composición pública la consola ya no publica ningún puerto en el host: solo se llega a ella por el túnel.
+  (#3, PR #23)
+- Un trabajo nuevo de la CI (`compose`) falla si algún servicio pierde sus topes o si la composición pública
+  publica un puerto.
+
+## 1.0.3 — 10/12/2026
+
+### Arreglos
+- `docker compose run --rm tree` vuelve a enseñar el árbol UNS de la planta. Entraba en el broker sin usuario, el
+  broker lo rechazaba y decía «el espacio de nombres está vacío». Ahora entra con su usuario de solo lectura y, si
+  el broker lo rechaza, lo dice. (#16, PR #17)
+
 ## 1.0.2 — 10/12/2026
 
 ### Arreglos

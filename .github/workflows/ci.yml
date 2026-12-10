@@ -16,16 +16,36 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
-      - run: ruff check src tests
-      - run: ruff format --check src tests
+      - run: ruff check src tests .github/scripts
+      - run: ruff format --check src tests .github/scripts
       - run: pytest -q
+
+  compose:
+    # What Compose really resolves: every service with memory, CPU and process ceilings,
+    # and no port published on the host by the public composition (only the tunnel).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose version
+      - run: python3 .github/scripts/comprobar-compose.py
 
   demo:
     # The whole stack in Docker, PLC gateway included, checked end to end.
-    needs: test
+    needs: [test, compose]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/smoke-test.sh
       - if: always()
         run: docker compose down -v
+
+  demo-rojo:
+    # Regression test of the smoke test itself: with the console down it must go red and
+    # name the failed checks (a `cmd && echo ✓` once let it pass whatever failed).
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./.github/scripts/humo-en-rojo.sh
+      - if: always()
+        run: docker compose -f docker-compose.yml -f .github/ci/consola-caida.yml down -v
