@@ -14,6 +14,9 @@
 # * one MQTT user per service with its ACL (config/mosquitto/acl), no anonymous access.
 # * containers without Linux capabilities, without privilege escalation and, ours,
 #   with a read-only filesystem.
+# * every container with a ceiling on memory, CPU and processes (mem_limit, cpus,
+#   pids_limit): a runaway service cannot take the whole machine. Together they stay
+#   under 2.5 GB and 2 cores; .github/scripts/comprobar-compose.py checks it in CI.
 # * only the console (8000) and Grafana (3000) are published; the broker only on
 #   localhost, for MQTT Explorer with the read-only user "explorer". Host ports can be
 #   moved with CONSOLE_PORT, GRAFANA_PORT and BROKER_PORT (e.g. where 8000 is taken);
@@ -40,6 +43,9 @@ x-mqtt: &mqtt
 services:
   broker:
     <<: *hardened
+    mem_limit: 64m
+    cpus: 0.15
+    pids_limit: 32
     image: eclipse-mosquitto:2
     user: "1883:1883"
     read_only: true
@@ -75,6 +81,9 @@ services:
   # Field network only: nothing outside campo can reach the PLC.
   world:
     <<: *service
+    mem_limit: 192m
+    cpus: 0.25
+    pids_limit: 64
     command: ["uns-world"]
     environment:
       WORLD_TIME_SCALE: ${WORLD_TIME_SCALE:-1}
@@ -86,6 +95,9 @@ services:
   # Reads the PLC and publishes its tags straight into their UNS paths. Read-only.
   plc-gateway:
     <<: *hardened
+    mem_limit: 128m
+    cpus: 0.1
+    pids_limit: 32
     build: https://github.com/aseinotegi/plc-mqtt-gateway.git#main
     image: plc-gateway:uns-demo
     depends_on: [broker, world]
@@ -103,6 +115,9 @@ services:
   # its photos and its map to the plant network, like a real one.
   robot:
     <<: *service
+    mem_limit: 192m
+    cpus: 0.2
+    pids_limit: 64
     command: ["uns-robot"]
     depends_on: [broker, world]
     environment:
@@ -124,6 +139,9 @@ services:
   # Demo only: the scenario and the disturbance button, through the UNS.
   simulador:
     <<: *service
+    mem_limit: 128m
+    cpus: 0.1
+    pids_limit: 32
     command: ["uns-sim"]
     depends_on: [broker, world]
     environment:
@@ -136,6 +154,9 @@ services:
   # Reads the robot's photos with a multimodal model and publishes what it saw to the UNS.
   inspector:
     <<: *hardened
+    mem_limit: 384m
+    cpus: 0.2
+    pids_limit: 64
     build: https://github.com/aseinotegi/poi-vision-inspector.git#main
     image: poi-vision-inspector:uns-demo
     depends_on: [broker, robot]
@@ -159,6 +180,9 @@ services:
   # console); config/rules.yaml is the starting point. To start over: docker compose down -v
   rules:
     <<: *service
+    mem_limit: 128m
+    cpus: 0.1
+    pids_limit: 32
     command: ["uns-rules"]
     environment:
       <<: *mqtt
@@ -174,6 +198,9 @@ services:
 
   historian:
     <<: *service
+    mem_limit: 128m
+    cpus: 0.1
+    pids_limit: 32
     command: ["uns-historian"]
     depends_on: [broker, timescaledb]
     environment:
@@ -187,6 +214,9 @@ services:
 
   timescaledb:
     image: timescale/timescaledb:2.17.2-pg16
+    mem_limit: 512m
+    cpus: 0.3
+    pids_limit: 128
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     environment:
@@ -197,6 +227,9 @@ services:
 
   grafana:
     <<: *hardened
+    mem_limit: 384m
+    cpus: 0.25
+    pids_limit: 128
     image: grafana/grafana-oss:11.3.0
     depends_on: [timescaledb]
     ports: ["${GRAFANA_PORT:-3000}:3000"]
@@ -218,6 +251,9 @@ services:
   # architecture and security.
   console:
     <<: *hardened
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
     build: https://github.com/aseinotegi/plant-console.git#main
     image: plant-console:uns-demo
     depends_on: [broker, robot]
@@ -238,6 +274,9 @@ services:
   # On demand: docker compose run --rm tree
   tree:
     <<: *service
+    mem_limit: 128m
+    cpus: 0.1
+    pids_limit: 32
     command: ["uns-tree"]
     restart: "no"
     environment:
