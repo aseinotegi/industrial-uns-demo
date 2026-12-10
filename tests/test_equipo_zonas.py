@@ -186,3 +186,27 @@ def test_una_copia_en_carpeta_con_otro_nombre_se_reconoce_por_su_origin(tmp_path
         )
         assert zonas.decidir(_llamada("planta", repo / "web" / "src" / "App.tsx", "Write"), MAPA) is not None
         assert zonas.decidir(_llamada("consola", repo / "web" / "src" / "App.tsx", "Write"), MAPA) is None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="enlaces simbólicos sin permisos especiales")
+def test_escribir_por_un_enlace_a_la_carpeta_claude_es_escribir_en_la_zona_del_maestro(tmp_path):
+    # Regresión (revisión del PR #1): ~/plataforma/.claude es un enlace a la demo y el hook dejaba pasar a
+    # cualquier agente por él, con lo que podía quitar los hooks o cambiarse de zona.
+    repo = _repo(tmp_path, "industrial-uns-demo")
+    (repo / ".claude").mkdir()
+    plataforma = tmp_path / "plataforma"
+    plataforma.mkdir()
+    (plataforma / ".claude").symlink_to(repo / ".claude", target_is_directory=True)
+    llamada = _llamada("planta", plataforma / ".claude" / "settings.json", "Write")
+    assert "maestro" in zonas.decidir(llamada, MAPA)
+    relativa = _llamada("planta", ".claude/agents/planta.md", "Edit", cwd=plataforma)
+    assert zonas.decidir(relativa, MAPA) is not None
+    assert zonas.decidir(_llamada("maestro", plataforma / ".claude" / "settings.json", "Write"), MAPA) is None
+
+
+def test_el_maestro_sube_la_version_aunque_pyproject_sea_de_operacion(tmp_path):
+    for repo in MAPA["repos"]:
+        assert zonas.dueno(f"{repo}/pyproject.toml", MAPA) == "operacion"
+        assert zonas.puede_escribir("maestro", f"{repo}/pyproject.toml", MAPA)
+        assert not zonas.puede_escribir("planta", f"{repo}/pyproject.toml", MAPA)
+    assert not zonas.puede_escribir("maestro", "plant-console/web/package.json", MAPA)

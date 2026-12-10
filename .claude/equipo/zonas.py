@@ -12,6 +12,7 @@ Las rutas del mapa (zonas.json) empiezan por el nombre del repositorio. El repos
 de su `.git`: una carpeta (copia normal) o un fichero que apunta a `<repo>/.git/worktrees/<x>` (worktree); si
 la carpeta tiene otro nombre, del remoto `origin`. Gana el patrón más específico: primero los que no llevan
 `**`, después el que tenga más caracteres fijos.
+Las rutas se resuelven con sus enlaces simbólicos (`~/plataforma/.claude` es un enlace a la demo).
 El hook no ve lo que se escribe con Bash; por eso el revisor comprueba siempre el diff con `comprobar`.
 """
 
@@ -58,12 +59,18 @@ def dueno(ruta, mapa):
 
 
 def puede_escribir(agente, ruta, mapa):
-    return ruta in mapa.get("compartidos", []) or dueno(ruta, mapa) == agente
+    """El dueño, y además los agentes que `compartidos` añade a un patrón (p. ej. el maestro, la versión)."""
+    if dueno(ruta, mapa) == agente:
+        return True
+    return any(
+        agente in agentes and _regex(patron).match(ruta)
+        for patron, agentes in mapa.get("compartidos", {}).items()
+    )
 
 
 def repositorio_de(ruta):
     """(nombre de la carpeta del repositorio, raíz del árbol de trabajo), o (None, None) fuera de uno."""
-    actual = os.path.dirname(os.path.abspath(ruta))
+    actual = os.path.dirname(os.path.realpath(ruta))
     while True:
         marca = os.path.join(actual, ".git")
         if os.path.isdir(marca):
@@ -111,7 +118,7 @@ def ruta_del_equipo(ruta, mapa):
     repo, raiz = nombre_del_repositorio(ruta, mapa)
     if repo is None:
         return None
-    rel = os.path.relpath(os.path.abspath(ruta), raiz).replace(os.sep, "/")
+    rel = os.path.relpath(os.path.realpath(ruta), raiz).replace(os.sep, "/")
     return f"{repo}/{rel}"
 
 

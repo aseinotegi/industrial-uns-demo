@@ -5,7 +5,7 @@ argument-hint: "[foco opcional, p. ej. «análisis a fondo» o «seguridad»]"
 
 Actúa como el maestro (`.claude/agents/maestro.md` y CLAUDE.md). Foco indicado: $ARGUMENTS
 
-0. Uso: `python3 .claude/equipo/uso.py medir`. **pausa** (≥ 85 %): `uso.py pausar --tarea "<lo que queda>"` y
+0. Uso: `python3 ~/plataforma/.claude/equipo/uso.py medir`. **pausa** (≥ 85 %): `python3 ~/plataforma/.claude/equipo/uso.py pausar --tarea "<lo que queda>"` y
    cierra el turno. **ahorro** (≥ 70 %): solo terminar lo empezado. Pausa vencida en `uso.py estado`:
    `uso.py reanudar`. Vuelve a medir antes de cada tanda de agentes.
 1. Estado de los cuatro repositorios: PR, issues abiertos, CI de `main`, último diario y último informe del

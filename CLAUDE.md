@@ -52,7 +52,10 @@ hook, así que el revisor comprueba siempre el diff, dentro del repositorio del 
 `python3 ~/plataforma/.claude/equipo/zonas.py comprobar <agente>`. Para saber de quién es algo:
 `python3 ~/plataforma/.claude/equipo/zonas.py dueno <repositorio/ruta>`. Si un agente necesita un cambio fuera de su
 zona, lo pide al maestro. Una tarea que toca dos zonas se parte en dos PR en orden.
-La sesión principal no tiene `agent_type`, así que el hook no la limita: el maestro se ciñe a su zona por instrucción.
+La sesión principal (la remota) no tiene `agent_type` y el hook no la limita: el maestro se ciñe a su zona por
+instrucción; relanzado por cron con `--agent maestro`, el hook le aplica su zona. Los `pyproject.toml` son de
+operacion, pero el maestro también puede escribirlos para subir la versión (`compartidos` en el mapa).
+Las rutas se resuelven con sus enlaces: escribir en `~/plataforma/.claude` es escribir en la zona del maestro.
 
 Únicos escritores de los documentos compartidos: el **maestro** escribe los `CHANGELOG.md`, `docs/diario.md`,
 `docs/decisiones.md` y AGENTS.md (este solo con decisión del director); el **revisor**, `docs/calidad/`; el
@@ -127,7 +130,7 @@ enlace a `industrial-uns-demo/.claude` y `CLAUDE.md` importa este fichero), con 
 - **Gemini**: las pruebas no llaman a Gemini (respuestas grabadas). Una prueba real con la clave solo con permiso
   del director, porque gasta su presupuesto.
 - **GitHub**: `gh` con la sesión del director. Nunca la credencial de git a mano.
-- **Uso**: `python3 .claude/equipo/uso.py medir`. La cuenta es la misma que la de gipuzkoa mugituz, que tiene
+- **Uso**: `python3 ~/plataforma/.claude/equipo/uso.py medir`. La cuenta es la misma que la de gipuzkoa mugituz, que tiene
   prioridad: aquí «ahorro» empieza al 70 % y «pausa» al 85 % (mugituz: 90 % y 98 %). En «ahorro» solo se termina lo
   empezado; en «pausa» se bloquea el Agent y cron relanza al maestro tras el reinicio. Estado en
   `~/.local/state/uns-equipo/`.

@@ -191,6 +191,7 @@ def resumen(ventanas, ahora):
 
 def medir():
     """Consulta el uso con una llamada mínima. Devuelve el estado guardado o None si no hay dato."""
+    DIRECTORIO.mkdir(parents=True, exist_ok=True)  # usuario nuevo: sin carpeta de estado, «medir» fallaría
     try:
         r = subprocess.run(
             [
@@ -208,7 +209,7 @@ def medir():
             capture_output=True,
             text=True,
             timeout=120,
-            cwd=str(DIRECTORIO.parent),
+            cwd=str(DIRECTORIO),
         )
         salida = r.stdout
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -276,7 +277,8 @@ def reanudar(ahora):
     desprogramar()
     instruccion = (
         "/avanzar Reanudación tras la pausa por límite de uso. Antes de nada, "
-        f"`python .claude/equipo/uso.py estado`. Trabajo que quedó parado: {pausa.get('tarea', '(sin nota)')}"
+        "`python3 ~/plataforma/.claude/equipo/uso.py estado`. "
+        f"Trabajo que quedó parado: {pausa.get('tarea', '(sin nota)')}"
     )
     with open(DIRECTORIO / "maestro.log", "a", encoding="utf-8") as registro:
         try:

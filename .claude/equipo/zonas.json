@@ -1,12 +1,16 @@
 {
-  "_leeme": "Dueño único de cada ruta, en los cuatro repositorios de la plataforma. Las rutas empiezan por el nombre del repositorio. Gana el patrón más específico (más caracteres fijos). Lo usan el hook de zonas y el revisor (python3 .claude/equipo/zonas.py). Solo lo modifica el maestro.",
+  "_leeme": "Dueño único de cada ruta, en los cuatro repositorios de la plataforma. Las rutas empiezan por el nombre del repositorio. Gana el patrón más específico (más caracteres fijos). Lo usan el hook de zonas y el revisor (python3 .claude/equipo/zonas.py). Solo lo modifica el maestro. «compartidos»: patrón → agentes que, además del dueño, pueden escribirlo.",
   "repos": [
     "industrial-uns-demo",
     "plant-console",
     "poi-vision-inspector",
     "plc-mqtt-gateway"
   ],
-  "compartidos": [],
+  "compartidos": {
+    "*/pyproject.toml": [
+      "maestro"
+    ]
+  },
   "zonas": {
     "maestro": [
       "industrial-uns-demo/CLAUDE.md",
