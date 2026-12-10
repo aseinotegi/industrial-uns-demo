@@ -129,8 +129,12 @@ class Historian:
         self._clock = clock
         self._last_ok = clock()
         self.dropped = 0
+        # These two are written by the writer thread and read by the health thread WITHOUT the lock
+        # on purpose: the writer must never be waited for (it may hang inside the database), and a
+        # plain int/float read is atomic, so a slightly stale value only delays the verdict a moment.
         self._inflight = 0  # rows taken out of the queue and being written
         self._busy_since: float | None = None  # a database call is in progress since...
+        self._canceller: threading.Thread | None = None
         self._ping_ok = True
         self._rows: dict[str, list[tuple]] = {"measurements": [], "events": []}
         self._lock = threading.Lock()
@@ -344,10 +348,16 @@ class Historian:
     def watch(self, stop: threading.Event, health, health_s: float = 5.0) -> None:
         """Health thread: reports from the writer's progress, and cancels a hung call."""
         while not stop.wait(health_s):
-            stuck = self.stuck()
-            health(not stuck and self._ping_ok)  # first: telling the truth never waits for anything
-            if stuck:  # cancelling opens a connection to the server, which may hang: its own thread
-                threading.Thread(target=self.abort_stuck, daemon=True).start()
+            try:
+                stuck = self.stuck()
+                health(not stuck and self._ping_ok)  # first: telling the truth never waits for anything
+                # Cancelling opens a connection to the server, which may hang: its own thread, and
+                # never more than one at a time (a hung database would pile them up).
+                if stuck and not (self._canceller and self._canceller.is_alive()):
+                    self._canceller = threading.Thread(target=self.abort_stuck, daemon=True)
+                    self._canceller.start()
+            except Exception:  # noqa: BLE001 - the health thread must not die
+                log.exception("health check failed")
 
     def run(self, stop: threading.Event, health=None, health_s: float = 5.0) -> None:
         watcher = None

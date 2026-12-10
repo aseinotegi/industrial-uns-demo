@@ -234,6 +234,39 @@ def test_a_frozen_database_does_not_block_the_mqtt_thread_nor_the_health():
     assert not writer.is_alive()
 
 
+def test_a_hung_cancel_leaves_at_most_one_thread_and_the_health_keeps_reporting():
+    now = [100.0]
+    historian = Historian(lambda: FakeConnection(), stuck_s=30, clock=lambda: now[0])
+    historian._busy_since = 0.0  # a call has been hanging for a long time
+    release = threading.Event()
+    started = []
+
+    def hung_cancel():
+        started.append(1)
+        release.wait(10)
+
+    historian.abort_stuck = hung_cancel
+    published = []
+    stop = threading.Event()
+
+    def health(ok):
+        published.append(ok)
+        if len(published) == 6:
+            stop.set()
+        if len(published) == 3:
+            raise RuntimeError("the broker said no")  # must not kill the health thread
+
+    watcher = threading.Thread(target=historian.watch, args=(stop, health, 0.01), daemon=True)
+    watcher.start()
+    watcher.join(5)
+    try:
+        assert not watcher.is_alive() and published == [False] * 6
+        assert len(started) == 1  # one cancel in flight, not one per cycle
+        assert historian._canceller.is_alive()
+    finally:
+        release.set()
+
+
 def test_an_inspection_is_kept_whole_even_when_it_read_a_number():
     table, row = to_row(
         "planta1/auxiliares/pi-610/presion/inspeccion", Message(21.0, extra={"poi": "PI-610"})
