@@ -32,7 +32,8 @@ del host son de **producción**.
   léela con `gh run view --log`.
 - Si levantas contenedores: `export COMPOSE_PROJECT_NAME=<agente>-<tema>` antes de cualquier `docker compose` (así
   también lo heredan los scripts), un override fuera del repositorio que **sustituya** los puertos del host
-  (`ports: !override ["18000:8000"]`; un override normal los suma y seguiría pidiendo el 8000), comprobado con
+  (`ports: !override [...]` en la consola, Grafana y el broker; un override normal los suma y seguiría
+  pidiendo los de producción), comprobado con
   `docker compose config` antes del `up`, y al acabar `docker compose down -v` de ese mismo proyecto.
 - **Nada que no sea de tu proyecto**: ningún `prune` (system, image, builder, container, volume, network), ni
   `rm`/`rmi`/`volume rm` sobre lo de otros. Archivos temporales, en tu propia carpeta.

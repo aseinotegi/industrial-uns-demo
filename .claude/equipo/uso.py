@@ -2,7 +2,7 @@
 
 Cada proyecto lo configura en `equipo.json`, junto a este fichero: `nombre` (estado en
 `~/.local/state/<nombre>/` y marca de su línea de cron), `carpeta` (donde se relanza al maestro) y `umbrales`.
-Varios equipos con la misma cuenta de Claude miden lo mismo: el que deba ceder frena antes (umbrales bajos).
+Varios equipos con la misma cuenta de Claude miden lo mismo: el que deba ceder frena antes (umbrales más bajos).
 
 Director (9/12/2026): «un agente que controle los límites de uso, tanto los de 5 h como los semanales. Cuando
 quede poco, que ordene parar a los agentes y esperemos con una tarea cron hasta que reinicien y continúen con
