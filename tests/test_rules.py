@@ -7,6 +7,7 @@ from uns_demo.rules import (
     DEFAULT_ORDERS,
     RuleEngine,
     RuleError,
+    RulesService,
     dump_rules,
     load_rules,
     parse_orders,
@@ -234,3 +235,131 @@ def test_every_rule_has_a_state_from_the_start(engine):
     states = eng.states()
     assert {t for t, _, _ in states} == {f"{uns.RULES}/{r.id}" for r in eng.rules}
     assert {m.value for _, m, _ in states} == {"normal"}
+
+
+# -- validation: what the console sends is untrusted ----------------------------------------
+
+
+def one_rule(**condition):
+    cond = {"topic": "planta1/a/b", "above": 1, **condition}
+    return {"rules": [{"id": "r", "when": [cond], "clear_when": [{"topic": "planta1/a/b", "below": 1}]}]}
+
+
+@pytest.mark.parametrize("threshold", ["abc", None, float("nan"), float("inf"), float("-inf"), True, [1]])
+@pytest.mark.parametrize("compare", ["above", "below"])
+def test_non_finite_or_non_numeric_threshold_is_a_rule_error(compare, threshold):
+    raw = one_rule()
+    raw["rules"][0]["when"] = [{"topic": "planta1/a/b", compare: threshold}]
+    with pytest.raises(RuleError, match="number"):
+        parse_rules(raw)
+
+
+@pytest.mark.parametrize("max_age", ["abc", None, float("nan"), float("inf"), -5, True])
+def test_bad_max_age_is_a_rule_error(max_age):
+    with pytest.raises(RuleError, match="max_age_s"):
+        parse_rules(one_rule(max_age_s=max_age))
+
+
+@pytest.mark.parametrize("topic", ["", "   ", None, 5, "planta1/+/presion", "planta1/#", "#"])
+def test_empty_or_wildcard_topic_is_a_rule_error(topic):
+    with pytest.raises(RuleError, match="topic"):
+        parse_rules(one_rule(topic=topic))
+
+
+@pytest.mark.parametrize("key", ["when", "clear_when", "on_trigger"])
+def test_sections_that_are_not_lists_are_a_rule_error(key):
+    raw = one_rule()
+    raw["rules"][0][key] = "oops"
+    with pytest.raises(RuleError, match=key):
+        parse_rules(raw)
+
+
+def test_wildcard_in_action_topic_is_a_rule_error():
+    raw = one_rule()
+    raw["rules"][0]["on_trigger"] = [{"topic": "planta1/+/orden", "value": "cerrar"}]
+    with pytest.raises(RuleError, match="topic"):
+        parse_rules(raw)
+
+
+def test_valid_numbers_still_parse():
+    rules = parse_rules(one_rule(above=6, max_age_s=30))
+    assert rules[0].when[0].threshold == 6.0 and rules[0].when[0].max_age_s == 30.0
+
+
+# -- the MQTT side: the engine always answers -------------------------------------------------
+
+
+class FakeBus:
+    def __init__(self):
+        self.published = []
+        self.cleared = []
+
+    def publish(self, topic, message, retain=True):
+        self.published.append((topic, message, retain))
+
+    def clear(self, topic):
+        self.cleared.append(topic)
+
+    def answer(self):
+        return next(m for t, m, _ in reversed(self.published) if t == f"{uns.SERVICES}/rules/config")
+
+
+@pytest.fixture
+def service(tmp_path):
+    path = tmp_path / "rules.yaml"
+    path.write_text(RULES_FILE.read_text(encoding="utf-8"), encoding="utf-8")
+    bus = FakeBus()
+    svc = RulesService(bus, RuleEngine(load_rules(path, DEFAULT_ORDERS)), path, DEFAULT_ORDERS)
+    return svc, bus, path
+
+
+def request(rules, token="q1"):
+    return Message("set", source="console", extra={"rules": rules, "request": token})
+
+
+@pytest.mark.parametrize("bad", ["abc", None, float("nan")])
+def test_on_set_answers_error_for_bad_threshold(service, bad):
+    svc, bus, path = service
+    before = path.read_text(encoding="utf-8")
+    raw = one_rule()
+    raw["rules"][0]["when"] = [{"topic": "planta1/a/b", "above": bad}]
+    svc.on_set("t", request(raw["rules"]))
+    answer = bus.answer()
+    assert answer.value == "error"
+    assert "number" in answer.extra["detail"]
+    assert answer.extra["request"] == "q1"
+    assert path.read_text(encoding="utf-8") == before  # nothing half applied
+
+
+def test_on_set_answers_error_when_rules_is_not_a_list(service):
+    svc, bus, _ = service
+    svc.on_set("t", Message("set", extra={"rules": "nope", "request": "q2"}))
+    assert bus.answer().value == "error" and bus.answer().extra["request"] == "q2"
+
+
+def test_on_set_answers_error_for_a_malformed_condition(service):
+    svc, bus, _ = service
+    svc.on_set("t", request([{"id": "r", "when": ["x"], "clear_when": [{"topic": "a", "below": 1}]}]))
+    assert bus.answer().value == "error"
+
+
+def test_on_set_applies_valid_rules_and_answers(service):
+    svc, bus, path = service
+    candidate = one_rule()["rules"]
+    svc.on_set("t", request(candidate))
+    answer = bus.answer()
+    assert answer.value == "recargadas" and answer.extra["request"] == "q1"
+    assert [r.id for r in svc.engine.rules] == ["r"]
+    assert "id: r" in path.read_text(encoding="utf-8")
+    assert f"{uns.RULES}/r" in [t for t, _, _ in bus.published]
+    assert f"{uns.RULES}/sobrepresion-linea-104" in bus.cleared
+
+
+def test_on_set_refuses_an_order_outside_the_whitelist(service):
+    svc, bus, _ = service
+    candidate = one_rule()["rules"]
+    candidate[0]["mode"] = "act"
+    candidate[0]["on_trigger"] = [{"topic": "planta1/exterior/xv-104/orden", "value": "abrir"}]
+    svc.on_set("t", request(candidate))
+    assert bus.answer().value == "error"
+    assert "r" not in [r.id for r in svc.engine.rules]
