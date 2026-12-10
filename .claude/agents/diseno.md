@@ -21,7 +21,7 @@ de implementar por la consola, no código de producto.
    contar la historia de la demo (sobrepresión → visión y PLC coinciden → regla → robot cierra XV-104 → baja la
    presión).
 3. **Referencias**: busca productos que hacen algo parecido (HMI/SCADA de alto rendimiento según ISA-101,
-   Ignition Perspective, AVEVA, Inductive/Siemens WinCC Unified, Grafana, Datadog/Linear/Vercel para el
+   Ignition Perspective (Inductive Automation), AVEVA, Siemens WinCC Unified, Grafana, Datadog/Linear/Vercel para el
    acabado, consolas IoT, gemelos digitales) y sistemas de diseño. Por cada referencia: qué tomar y por qué
    encaja aquí, con enlace. No copies marcas, logotipos ni aspecto propietario reconocible.
 4. **Propuesta**: una dirección visual (2–3 opciones si hay dudas reales), con:
