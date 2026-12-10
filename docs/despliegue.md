@@ -25,11 +25,16 @@ gh run view <id> -R aseinotegi/industrial-uns-demo --log   # o el resumen del jo
   se rechaza antes de llegar a Compose, también una rama que no existe.
 - `.github/scripts/satelites-desde-ramas.sh` genera un override de Compose que **solo sustituye `build:`** de
   `plc-gateway`, `inspector` y `console`. Usuarios, ACL, límites y redes siguen siendo los de
-  `docker-compose.yml`. El resumen del job deja escrito qué commit de cada repositorio se ha probado.
+  `docker-compose.yml`. Cada rama se resuelve **una vez** a su commit, y el override construye ese commit, no la
+  rama: si la rama avanza o se borra a mitad de run (por ejemplo, al fusionar su PR), el run construye lo que anotó.
+  El resumen del job deja escrito qué commit de cada repositorio se ha probado.
 - En `push` y `pull_request` las tres entradas son `main`, que es lo mismo que compone producción.
-- `demo_ref` sirve para probar a la vez un PR de la demo y uno de un satélite (contrato productor/consumidor). El
-  script del override se toma del workflow lanzado, no de `demo_ref`, así que funciona con ramas de la demo que aún
-  no lo tienen.
+- `demo_ref` sirve para probar a la vez un PR de la demo y uno de un satélite (contrato productor/consumidor). Con
+  `demo_ref`, todos los jobs (`test`, `compose`, `demo` y `demo-rojo`) prueban esa rama de la demo. El script del
+  override se toma del workflow lanzado, no de `demo_ref`, así que funciona con ramas de la demo que aún no lo
+  tienen.
+- El workflow corre con `permissions: contents: read` y sus checkouts con `persist-credentials: false`: el código
+  de una rama ajena a `main` no recibe un token con escritura ni lo encuentra en `.git/config`.
 
 Para fusionar el PR del satélite, el run correspondiente tiene que estar en verde y enlazado en el PR.
 
