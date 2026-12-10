@@ -1,4 +1,5 @@
 import json
+import threading
 from datetime import timezone
 
 from uns_demo import uns
@@ -35,6 +36,9 @@ class FakeCursor:
 
     def __exit__(self, *exc):
         return False
+
+    def execute(self, sql, params=None):
+        pass  # the database answers pings even when writes fail
 
     def executemany(self, sql, rows):
         if self.db.fail:
@@ -92,12 +96,108 @@ def test_rows_survive_a_database_outage():
     assert [r[2] for r in db.rows["measurements"]] == [6.7, 6.6]  # order kept
 
 
-def test_large_bursts_flush_on_their_own():
+def test_add_never_writes_and_flush_goes_in_bounded_batches():
     db = FakeConnection()
     historian = Historian(lambda: db, max_rows=10)
     for i in range(25):
         historian.add(uns.PT_104, Message(4.0 + i / 100))
-    assert len(db.rows["measurements"]) == 20
+    assert db.rows["measurements"] == []  # the MQTT thread only queues
+    assert historian.flush() == 25
+    assert len(db.rows["measurements"]) == 25
+
+
+class DataError(Exception):
+    """Stands for psycopg.DataError (the name is what the historian checks)."""
+
+
+class PickyConnection(FakeConnection):
+    """Refuses rows whose text holds NUL, as PostgreSQL does."""
+
+    def cursor(self):
+        db = self
+
+        class Cursor(FakeCursor):
+            def executemany(self, sql, rows):
+                if any("\x00" in str(field) for row in rows for field in row):
+                    raise DataError("PostgreSQL text fields cannot contain NUL (0x00) bytes")
+                super().executemany(sql, rows)
+
+        return Cursor(db)
+
+
+def test_nul_is_stripped_from_text_and_json():
+    _, row = to_row(f"{uns.RULES}/r", Message("a\x00b", extra={"k\x00": ["x\x00y"]}))
+    assert "\x00" not in row[2] and "\\u0000" not in row[3] and "\x00" not in row[3]
+    assert json.loads(row[3])["k"] == ["xy"]
+
+
+def test_a_row_the_database_refuses_is_dropped_and_the_rest_is_kept():
+    db = PickyConnection()
+    historian = Historian(lambda: db)
+    historian.add(uns.PT_104, Message(6.7))
+    historian.add(uns.PT_104, Message(6.6, unit="b\x00ar"))
+    historian._rows["measurements"].append((None, "bad\x00", 1.0, None, None, None))  # got past the cleaning
+    historian.add(uns.PT_104, Message(6.5))
+    assert historian.flush() == 3
+    assert historian.dropped == 1
+    assert historian.flush() == 0  # nothing stuck in the queue
+
+
+def test_the_queue_has_a_cap_and_drops_the_oldest():
+    db = FakeConnection()
+    historian = Historian(lambda: db, max_queue=100)
+    db.fail = True
+    for i in range(250):
+        historian.add(uns.PT_104, Message(float(i)))
+    assert historian.flush() == 0
+    db.fail = False
+    assert historian.flush() == 100
+    assert historian.dropped == 150
+    assert db.rows["measurements"][0][2] == 150.0  # the newest survive
+
+
+def test_connection_limits_are_set():
+    from uns_demo.historian import connect_kwargs
+
+    kwargs = connect_kwargs()
+    assert 0 < kwargs["connect_timeout"] <= 10 and kwargs["keepalives"] == 1
+    assert "statement_timeout" in kwargs["options"]
+    assert "options" not in connect_kwargs(None)
+
+
+def test_health_says_no_connection_when_nothing_is_written_for_too_long():
+    now = [0.0]
+    db = FakeConnection()
+    historian = Historian(lambda: db, stuck_s=30, clock=lambda: now[0])
+    assert historian.healthy()
+    historian.add(uns.PT_104, Message(1.0))
+    db.fail = True
+    historian.flush()
+    now[0] = 10
+    assert historian.healthy()  # a short outage: still ok
+    now[0] = 60
+    assert not historian.healthy()  # ping works but nothing is written
+    db.fail = False
+    historian.flush()
+    assert historian.healthy()  # recovers by itself
+
+
+def test_a_database_that_does_not_answer_does_not_block_the_mqtt_thread():
+    import time as t
+
+    release = threading.Event()
+
+    class Hung(FakeConnection):
+        def cursor(self):
+            release.wait(5)
+            return super().cursor()
+
+    historian = Historian(lambda: Hung(), max_rows=5)
+    start = t.monotonic()
+    for i in range(50):
+        historian.add(uns.PT_104, Message(float(i)))
+    assert t.monotonic() - start < 1
+    release.set()
 
 
 def test_an_inspection_is_kept_whole_even_when_it_read_a_number():
