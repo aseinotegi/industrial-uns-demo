@@ -182,22 +182,56 @@ def test_health_says_no_connection_when_nothing_is_written_for_too_long():
     assert historian.healthy()  # recovers by itself
 
 
-def test_a_database_that_does_not_answer_does_not_block_the_mqtt_thread():
-    import time as t
+class Frozen(FakeConnection):
+    """A paused database: the write never comes back until released."""
 
-    release = threading.Event()
+    def __init__(self):
+        super().__init__()
+        self.entered = threading.Event()
+        self.release = threading.Event()
 
-    class Hung(FakeConnection):
-        def cursor(self):
-            release.wait(5)
-            return super().cursor()
+    def cursor(self):
+        db = self
 
-    historian = Historian(lambda: Hung(), max_rows=5)
-    start = t.monotonic()
-    for i in range(50):
-        historian.add(uns.PT_104, Message(float(i)))
-    assert t.monotonic() - start < 1
-    release.set()
+        class Cursor(FakeCursor):
+            def execute(self, sql, params=None):  # a ping would hang too
+                db.release.wait(10)
+
+            def executemany(self, sql, rows):
+                db.entered.set()
+                db.release.wait(10)
+                raise OSError("connection closed")
+
+        return Cursor(db)
+
+
+def test_a_frozen_database_does_not_block_the_mqtt_thread_nor_the_health():
+    now = [0.0]
+    db = Frozen()
+    historian = Historian(lambda: db, stuck_s=30, clock=lambda: now[0])
+    historian.add(uns.PT_104, Message(1.0))
+    writer = threading.Thread(target=historian.flush, daemon=True)
+    writer.start()
+    assert db.entered.wait(5)  # the writer is stuck inside the database
+
+    def health():
+        """The answer, or None if asking the health hangs (as it would on the frozen connection)."""
+        out = []
+        asker = threading.Thread(target=lambda: out.append(historian.healthy()), daemon=True)
+        asker.start()
+        asker.join(2)
+        return out[0] if out else None
+
+    try:
+        assert health() is True  # not yet: a short wait is normal
+        now[0] = 31
+        assert health() is False  # the writer is still hung and the health says so
+        for i in range(50):  # the MQTT thread keeps queueing without waiting
+            historian.add(uns.PT_104, Message(float(i)))
+    finally:
+        db.release.set()
+        writer.join(5)
+    assert not writer.is_alive()
 
 
 def test_an_inspection_is_kept_whole_even_when_it_read_a_number():

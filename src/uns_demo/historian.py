@@ -129,6 +129,9 @@ class Historian:
         self._clock = clock
         self._last_ok = clock()
         self.dropped = 0
+        self._inflight = 0  # rows taken out of the queue and being written
+        self._busy_since: float | None = None  # a database call is in progress since...
+        self._ping_ok = True
         self._rows: dict[str, list[tuple]] = {"measurements": [], "events": []}
         self._lock = threading.Lock()
         self._conn = None
@@ -185,6 +188,7 @@ class Historian:
         log.info("history kept for %d days", days)
 
     def ping(self) -> bool:
+        self._busy_since = self._clock()
         try:
             with self._connection().cursor() as cur:
                 cur.execute("SELECT 1")
@@ -192,14 +196,32 @@ class Historian:
         except Exception:  # noqa: BLE001 - any driver error means: not reachable now
             self._reset()
             return False
+        finally:
+            self._busy_since = None
+
+    def stuck(self) -> bool:
+        """Nothing gets written: a database call hangs, or rows wait too long. Never touches the database."""
+        now = self._clock()
+        busy = self._busy_since
+        if busy is not None and now - busy > self._stuck_s:
+            return True
+        with self._lock:
+            pending = self._inflight + sum(len(r) for r in self._rows.values())
+        return bool(pending) and now - self._last_ok > self._stuck_s
 
     def healthy(self) -> bool:
-        """The database answers and the history is really being written (not stuck)."""
-        if not self.ping():
-            return False
-        with self._lock:
-            pending = sum(len(r) for r in self._rows.values())
-        return not (pending and self._clock() - self._last_ok > self._stuck_s)
+        """The last ping worked and the history is really being written. Safe from any thread:
+        it does not use the writer's connection, so a hung write cannot hang the health."""
+        return self._ping_ok and not self.stuck()
+
+    def abort_stuck(self) -> None:
+        """Watchdog: cancel the statement of a hung call so the writer can recover by itself."""
+        conn = self._conn
+        try:
+            if conn is not None:
+                conn.cancel()
+        except Exception:  # noqa: BLE001 - a frozen server may not answer; the timeouts remain
+            pass
 
     def add(self, topic: str, message: Message) -> None:
         """Only queues (called from the MQTT thread, which must never wait for the database)."""
@@ -210,9 +232,10 @@ class Historian:
             self._rows[table].append(row)
             excess = sum(len(r) for r in self._rows.values()) - self._max_queue
             if excess > 0:  # drop the oldest rows of the longest queue, and count them
-                self.dropped += self._drop_oldest(excess)
+                self._drop_oldest(excess)
 
     def _drop_oldest(self, excess: int) -> int:
+        """With the lock held."""
         dropped = 0
         while excess > 0:
             table = max(self._rows, key=lambda t: len(self._rows[t]))
@@ -223,7 +246,8 @@ class Historian:
             excess -= step
             dropped += step
         if dropped:
-            log.warning("queue full: %d oldest rows dropped (%d in total)", dropped, self.dropped + dropped)
+            self.dropped += dropped
+            log.warning("queue full: %d oldest rows dropped (%d in total)", dropped, self.dropped)
         return dropped
 
     _INSERT = {
@@ -245,10 +269,12 @@ class Historian:
                     batch[table] = rows[:room]
                     room -= len(batch[table])
                     del rows[: len(batch[table])]
-            count = sum(len(r) for r in batch.values())
+                self._inflight = sum(len(r) for r in batch.values())
+            count = self._inflight
             if not count:
                 self._last_ok = self._clock()
                 return written
+            self._busy_since = self._clock()
             try:
                 self._write(batch)
             except Exception as exc:  # noqa: BLE001 - any driver error
@@ -259,6 +285,9 @@ class Historian:
                 log.warning("write failed (%s); %d rows kept for the next try", exc, count)
                 self._requeue(batch)
                 return written
+            finally:
+                self._busy_since = None
+                self._inflight = 0
             written += count
             self._last_ok = self._clock()
 
@@ -281,7 +310,8 @@ class Historian:
                 except Exception as exc:  # noqa: BLE001
                     self._reset()
                     if _is_data_error(exc):
-                        self.dropped += 1
+                        with self._lock:
+                            self.dropped += 1
                         log.warning("row refused by the database and dropped (%s): %s", exc, row[1])
                         continue
                     log.warning("write failed (%s); rows kept for the next try", exc)
@@ -301,7 +331,7 @@ class Historian:
                 self._rows[table] = rows + self._rows[table]
             excess = sum(len(r) for r in self._rows.values()) - self._max_queue
             if excess > 0:
-                self.dropped += self._drop_oldest(excess)
+                self._drop_oldest(excess)
 
     def _reset(self) -> None:
         conn, self._conn = self._conn, None
@@ -311,14 +341,26 @@ class Historian:
         except Exception:  # noqa: BLE001 - a dead connection may refuse to close
             pass
 
+    def watch(self, stop: threading.Event, health, health_s: float = 5.0) -> None:
+        """Health thread: reports from the writer's progress, and cancels a hung call."""
+        while not stop.wait(health_s):
+            stuck = self.stuck()
+            health(not stuck and self._ping_ok)  # first: telling the truth never waits for anything
+            if stuck:  # cancelling opens a connection to the server, which may hang: its own thread
+                threading.Thread(target=self.abort_stuck, daemon=True).start()
+
     def run(self, stop: threading.Event, health=None, health_s: float = 5.0) -> None:
+        watcher = None
+        if health:
+            watcher = threading.Thread(target=self.watch, args=(stop, health, health_s), daemon=True)
+            watcher.start()
         last = 0.0
         while not stop.wait(self._flush_s):
             self.flush()
             last += self._flush_s
-            if health and last >= health_s:
+            if last >= health_s:
                 last = 0.0
-                health(self.healthy())
+                self._ping_ok = self.ping()
         self.flush()
 
     def _connection(self):
@@ -341,6 +383,7 @@ def main() -> int:
     while True:  # the database may still be starting
         try:
             installer.setup(os.environ.get("GRAFANA_DB_PASSWORD"), int(os.environ.get("RETENTION_DAYS", "0")))
+            installer._reset()  # the schema connection is not needed any more
             break
         except psycopg.OperationalError as exc:
             log.info("waiting for the database: %s", str(exc).splitlines()[0])
