@@ -3,6 +3,23 @@ name: CI
 on:
   push:
   pull_request:
+  # Prueba de humo contra las ramas de los PR de los satélites antes de fusionarlos
+  # (REV-2026-12-10/R1): producción los construye desde `#main`, así que un PR de un
+  # satélite debe pasar aquí antes de entrar en `main`. Ver docs/despliegue.md.
+  workflow_dispatch:
+    inputs:
+      demo_ref:
+        description: "Rama o commit de industrial-uns-demo (vacío: la del dispatch)"
+        default: ""
+      pasarela_ref:
+        description: "Rama o commit de plc-mqtt-gateway"
+        default: main
+      inspector_ref:
+        description: "Rama o commit de poi-vision-inspector"
+        default: main
+      consola_ref:
+        description: "Rama o commit de plant-console"
+        default: main
 
 jobs:
   test:
@@ -33,8 +50,23 @@ jobs:
     # The whole stack in Docker, PLC gateway included, checked end to end.
     needs: [test, compose]
     runs-on: ubuntu-latest
+    env:
+      # Fuera de un dispatch, `main`: lo mismo que compone producción.
+      PASARELA_REF: ${{ inputs.pasarela_ref || 'main' }}
+      INSPECTOR_REF: ${{ inputs.inspector_ref || 'main' }}
+      CONSOLA_REF: ${{ inputs.consola_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
+      # El script sale de este workflow, no de demo_ref: así sirve también para
+      # ramas de la demo que aún no lo tienen.
+      - run: cp .github/scripts/satelites-desde-ramas.sh "$RUNNER_TEMP/"
+      - if: inputs.demo_ref != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.demo_ref }}
+      - name: Satélites desde sus ramas (override de Compose)
+        shell: bash
+        run: '"$RUNNER_TEMP/satelites-desde-ramas.sh" "$RUNNER_TEMP/satelites.yml"'
       - run: ./scripts/smoke-test.sh
       - if: always()
         run: docker compose down -v
