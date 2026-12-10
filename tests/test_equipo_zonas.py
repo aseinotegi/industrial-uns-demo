@@ -67,6 +67,7 @@ def test_todo_fichero_versionado_de_este_repositorio_tiene_dueno():
         ("industrial-uns-demo/tests/test_equipo_zonas.py", "maestro"),
         ("industrial-uns-demo/docs/analisis/informe.md", "analista"),
         ("industrial-uns-demo/docs/calidad/README.md", "revisor"),
+        ("industrial-uns-demo/docs/diseno/propuesta.md", "diseno"),
         ("plant-console/web/src/App.tsx", "consola"),
         ("plant-console/.github/workflows/ci.yml", "operacion"),
         ("plant-console/Dockerfile", "operacion"),
