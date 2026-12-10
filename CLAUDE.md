@@ -36,6 +36,7 @@ versiona y argumenta cada cambio en el PR, el CHANGELOG y el diario. Las reglas 
 | **vision** | `poi-vision-inspector` entero y lo que la demo tiene de visión (configuración del inspector, fotos, respuestas grabadas) | sonnet |
 | **consola** | `plant-console` entero: servidor Python, web React/TypeScript, modo escaparate, i18n | sonnet |
 | **operacion** | Docker, Compose, broker y ACL, Grafana, CI de los cuatro repositorios, prueba de humo, dependencias, despliegue | opus |
+| **diseno** | Audita el aspecto y la experiencia de la consola, busca referencias y deja propuestas con maquetas en `docs/diseno/`. No escribe código: la consola implementa | opus |
 | **revisor** | Revisa cada PR: APROBADO o BLOQUEADO. Mantiene `docs/calidad/` | opus |
 | **uso** | Mide los límites de 5 h y semanal (compartidos con el equipo de gipuzkoa mugituz) y pausa el equipo | haiku |
 
@@ -59,7 +60,7 @@ Las rutas se resuelven con sus enlaces: escribir en `~/plataforma/.claude` es es
 
 Únicos escritores de los documentos compartidos: el **maestro** escribe los `CHANGELOG.md`, `docs/diario.md`,
 `docs/decisiones.md` y AGENTS.md (este solo con decisión del director); el **revisor**, `docs/calidad/`; el
-**analista**, `docs/analisis/`.
+**analista**, `docs/analisis/`; el **diseno**, `docs/diseno/`.
 
 ## Contratos entre repositorios
 

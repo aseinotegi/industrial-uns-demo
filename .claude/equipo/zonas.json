@@ -100,6 +100,9 @@
     ],
     "revisor": [
       "industrial-uns-demo/docs/calidad/**"
+    ],
+    "diseno": [
+      "industrial-uns-demo/docs/diseno/**"
     ]
   }
 }
