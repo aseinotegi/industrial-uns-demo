@@ -115,6 +115,10 @@ class Historian:
         # Grafana may be open to anyone: no query runs for long, and few at once.
         cur.execute(sql.SQL("ALTER ROLE {} CONNECTION LIMIT 10").format(name))
         cur.execute(sql.SQL("ALTER ROLE {} SET statement_timeout = '5s'").format(name))
+        # ... and bounded memory and temp disk: a heavy query fails with a database error
+        # instead of the operating system killing the database for lack of memory.
+        cur.execute(sql.SQL("ALTER ROLE {} SET work_mem = '16MB'").format(name))
+        cur.execute(sql.SQL("ALTER ROLE {} SET temp_file_limit = '64MB'").format(name))
         log.info("read-only database user '%s' ready", role)
 
     @staticmethod

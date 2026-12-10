@@ -1,8 +1,8 @@
-"""Control de los límites de uso del equipo de la plataforma UNS (ventana de 5 h y semanal).
+"""Control de los límites de uso del equipo (ventana de 5 h y semanal) — equipo-agentes, núcleo común.
 
-Copia adaptada del de gipuzkoa mugituz (Dbus_Position). Los dos equipos comparten la cuenta de Claude del
-director: la medida es la de la cuenta, y este equipo frena antes (umbrales más bajos) para dejar prioridad a
-mugituz.
+Cada proyecto lo configura en `equipo.json`, junto a este fichero: `nombre` (estado en
+`~/.local/state/<nombre>/` y marca de su línea de cron), `carpeta` (donde se relanza al maestro) y `umbrales`.
+Varios equipos con la misma cuenta de Claude miden lo mismo: el que deba ceder frena antes (umbrales más bajos).
 
 Director (9/12/2026): «un agente que controle los límites de uso, tanto los de 5 h como los semanales. Cuando
 quede poco, que ordene parar a los agentes y esperemos con una tarea cron hasta que reinicien y continúen con
@@ -18,7 +18,7 @@ la tarea».
 
 El uso llega en el evento `rate_limit_event` de `claude -p --output-format stream-json`: utilización (0–1) y
 reinicio (epoch) de las ventanas `five_hour` y `seven_day`. El estado vive fuera del repositorio
-(`~/.local/state/uns-equipo/`) para que lo compartan todos los worktrees y no se versione.
+(`~/.local/state/<nombre>/`) para que lo compartan todos los worktrees y no se versione.
 """
 
 import argparse
@@ -31,18 +31,30 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-DIRECTORIO = Path(os.environ.get("EQUIPO_USO_DIR", Path.home() / ".local/state/uns-equipo"))
-REPO = Path(os.environ.get("EQUIPO_REPO", Path.home() / "plataforma"))
-CLAUDE = os.environ.get("EQUIPO_CLAUDE", shutil.which("claude") or str(Path.home() / ".local/bin/claude"))
-MARCA_CRON = "# uns-equipo:reanudar"
+AQUI = Path(__file__).resolve().parent
 
-# Umbrales (fracción usada de la cuenta compartida). Más bajos que los de mugituz (90 % / 98 %), que tiene
-# prioridad (decisión del equipo, 10/12/2026). Ahorro: solo se termina lo empezado, sin trabajo nuevo.
-# Pausa: se para todo.
-UMBRALES = {
-    "five_hour": {"ahorro": 0.70, "pausa": 0.85},
-    "seven_day": {"ahorro": 0.70, "pausa": 0.85},
-}
+
+def _configuracion():
+    """Configuración del proyecto. Sin ella no hay valores seguros (estado y cron de otro equipo): se para."""
+    ruta = Path(os.environ.get("EQUIPO_CONFIG", AQUI / "equipo.json"))
+    with open(ruta, encoding="utf-8") as fichero:
+        datos = json.load(fichero)
+    if not datos.get("nombre") or not datos.get("carpeta"):
+        raise SystemExit(f"uso: {ruta} necesita «nombre» y «carpeta»")
+    return datos
+
+
+CONFIGURACION = _configuracion()
+DIRECTORIO = Path(os.environ.get("EQUIPO_USO_DIR", Path.home() / ".local/state" / CONFIGURACION["nombre"]))
+REPO = Path(os.environ.get("EQUIPO_REPO", os.path.expanduser(CONFIGURACION["carpeta"])))
+CLAUDE = os.environ.get("EQUIPO_CLAUDE", shutil.which("claude") or str(Path.home() / ".local/bin/claude"))
+MARCA_CRON = f"# {CONFIGURACION['nombre']}:reanudar"
+
+# Umbrales (fracción usada). Ahorro: solo se termina lo empezado, sin trabajo nuevo. Pausa: se para todo.
+UMBRALES = CONFIGURACION.get(
+    "umbrales",
+    {"five_hour": {"ahorro": 0.90, "pausa": 0.98}, "seven_day": {"ahorro": 0.90, "pausa": 0.98}},
+)
 MARGEN_REANUDAR_S = 5 * 60  # se reanuda 5 min después del reinicio
 GRACIA_PAUSA_S = 15 * 60  # pasado este tiempo tras la reanudación prevista, la pausa ya no bloquea
 CADUCIDAD_MEDIDA_S = 30 * 60  # una medida más vieja no sirve para decidir
@@ -277,7 +289,7 @@ def reanudar(ahora):
     desprogramar()
     instruccion = (
         "/avanzar Reanudación tras la pausa por límite de uso. Antes de nada, "
-        "`python3 ~/plataforma/.claude/equipo/uso.py estado`. "
+        f"`python3 {REPO}/.claude/equipo/uso.py estado`. "
         f"Trabajo que quedó parado: {pausa.get('tarea', '(sin nota)')}"
     )
     with open(DIRECTORIO / "maestro.log", "a", encoding="utf-8") as registro:
