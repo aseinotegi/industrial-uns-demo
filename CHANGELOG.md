@@ -2,6 +2,16 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.0.4 — 10/12/2026
+
+### Seguridad
+- Cada contenedor de la demo tiene tope de memoria, CPU y procesos: un servicio desbocado ya no puede tumbar la
+  máquina. La demo local suma unos 2,5 GiB y 2 núcleos como máximo. (#3, PR #23)
+- En la composición pública la consola ya no publica ningún puerto en el host: solo se llega a ella por el túnel.
+  (#3, PR #23)
+- Un trabajo nuevo de la CI (`compose`) falla si algún servicio pierde sus topes o si la composición pública
+  publica un puerto.
+
 ## 1.0.3 — 10/12/2026
 
 ### Arreglos
