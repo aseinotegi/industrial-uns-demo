@@ -17,6 +17,7 @@
       "industrial-uns-demo/AGENTS.md",
       "industrial-uns-demo/.claude/**",
       "industrial-uns-demo/tests/test_equipo_zonas.py",
+      "industrial-uns-demo/tests/test_nucleo.py",
       "industrial-uns-demo/docs/diario.md",
       "industrial-uns-demo/docs/decisiones.md",
       "industrial-uns-demo/docs/equipo/**",
