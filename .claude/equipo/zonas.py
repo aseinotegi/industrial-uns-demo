@@ -68,11 +68,13 @@ def puede_escribir(agente, ruta, mapa):
         return True
     compartidos = mapa.get("compartidos", [])
     if isinstance(compartidos, dict):
-        return any(agente in agentes and _regex(patron).match(ruta) for patron, agentes in compartidos.items())
+        return any(
+            agente in agentes and _regex(patron).match(ruta) for patron, agentes in compartidos.items()
+        )
     return ruta in compartidos
 
 
-# --- Un repositorio -------------------------------------------------------------------------------------------
+# --- Un repositorio ----
 
 
 def raiz_de(ruta):
@@ -96,7 +98,7 @@ def relativa(ruta, raiz):
     return os.path.relpath(os.path.realpath(ruta), os.path.realpath(raiz)).replace(os.sep, "/")
 
 
-# --- Varios repositorios --------------------------------------------------------------------------------------
+# --- Varios repositorios ----
 
 
 def repositorio_de(ruta):
@@ -144,11 +146,11 @@ def nombre_del_repositorio(ruta, mapa):
     return (repo, raiz) if repo in mapa["repos"] else (None, raiz)
 
 
-# --- Común ----------------------------------------------------------------------------------------------------
+# --- Común ----
 
 
 def ruta_del_equipo(ruta, mapa):
-    """La ruta tal como se escribe en el mapa, o None si no está en el proyecto (borradores, otros árboles)."""
+    """La ruta tal como se escribe en el mapa, o None si no está en el proyecto (borradores u otros)."""
     if "repos" in mapa:
         repo, raiz = nombre_del_repositorio(ruta, mapa)
         if repo is None:
@@ -231,7 +233,9 @@ def main(argv):
         if "repos" in mapa:
             repo, _ = nombre_del_repositorio(os.path.join(os.getcwd(), "x"), mapa)
             if repo is None:
-                print("Ejecútalo dentro de uno de los repositorios del equipo (o su worktree)", file=sys.stderr)
+                print(
+                    "Ejecútalo dentro de uno de los repositorios del equipo (o su worktree)", file=sys.stderr
+                )
                 return 2
             prefijo = f"{repo}/"
         malos = fuera_de_zona(agente, [prefijo + f for f in ficheros_del_diff(base)], mapa)

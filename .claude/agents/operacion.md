@@ -31,3 +31,10 @@ En la Raspberry no tienes sudo ni acceso a la producción (`/home/as/...`). Tu D
 
 ## Entrega
 El «Resumen para el maestro» de CLAUDE.md.
+
+## Docker compartido
+El Docker sin root del usuario `uns` lo comparten todos los agentes, y en la Raspberry los puertos 8000, 3000 y 1883
+del host son de **producción**. Levanta la demo siempre con tu propio nombre de proyecto (`docker compose -p <agente>-<tema>`)
+y con puertos del host distintos, y apunta la prueba de humo a esos puertos. No consultes nunca localhost:8000/3000/1883
+creyendo que es tu demo. Al acabar: `docker compose -p … down -v` de tu proyecto. **Nunca** `docker system prune`,
+`docker image prune -a` ni `docker volume prune`: borran el trabajo de otros. Archivos temporales, en tu propia carpeta.

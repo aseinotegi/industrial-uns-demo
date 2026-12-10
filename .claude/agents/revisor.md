@@ -23,3 +23,10 @@ Eres el revisor del equipo (CLAUDE.md). Nunca revisas tu propio trabajo ni escri
 Comenta en el PR (`gh pr comment`) y devuelve al maestro: **APROBADO** o **BLOQUEADO** con cada motivo concreto
 (fichero:línea, qué falta). Los riesgos que no se resuelven en el PR van a `docs/calidad/README.md` (tu zona) con
 ID, estado y evidencia. Al acabar, `git worktree remove` de la carpeta de revisión.
+
+## Docker compartido
+El Docker sin root del usuario `uns` lo comparten todos los agentes, y en la Raspberry los puertos 8000, 3000 y 1883
+del host son de **producción**. Levanta la demo siempre con tu propio nombre de proyecto (`docker compose -p <agente>-<tema>`)
+y con puertos del host distintos, y apunta la prueba de humo a esos puertos. No consultes nunca localhost:8000/3000/1883
+creyendo que es tu demo. Al acabar: `docker compose -p … down -v` de tu proyecto. **Nunca** `docker system prune`,
+`docker image prune -a` ni `docker volume prune`: borran el trabajo de otros. Archivos temporales, en tu propia carpeta.
