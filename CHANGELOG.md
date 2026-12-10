@@ -1,0 +1,12 @@
+# Cambios de industrial-uns-demo
+
+Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
+
+## 1.0.1 — 10/12/2026
+
+### Seguridad
+- El usuario de solo lectura con el que Grafana consulta la base tiene ahora un tope de disco temporal (64 MB) y
+  una memoria de trabajo por defecto más baja (16 MB). Una consulta pesada de un visitante falla antes y no llena
+  el disco de la Raspberry. Es una mitigación parcial: no impide que una consulta se quede con toda la memoria de
+  la base; eso lo resolverán el tope de memoria de cada contenedor y el cambio en lo que Grafana expone al
+  público (#3, #5). (#4, PR #8)
