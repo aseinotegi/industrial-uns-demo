@@ -54,7 +54,7 @@ jobs:
       # Fuera de un dispatch, `main`: lo mismo que compone producción.
       PASARELA_REF: ${{ inputs.pasarela_ref || 'planta/screaming-architecture' }}
       INSPECTOR_REF: ${{ inputs.inspector_ref || 'vision/dominios' }}
-      CONSOLA_REF: ${{ inputs.consola_ref || 'consola/sin-pie' }}
+      CONSOLA_REF: ${{ inputs.consola_ref || 'consola/d2' }}
     steps:
       - uses: actions/checkout@v4
       # El script sale de este workflow, no de demo_ref: así sirve también para
