@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from uns_demo import uns
-from uns_demo.rules import (
+from uns_demo.compartido import uns
+from uns_demo.compartido.uns import Message
+from uns_demo.reglas.rules import (
     DEFAULT_ORDERS,
     RuleEngine,
     RuleError,
@@ -13,9 +14,8 @@ from uns_demo.rules import (
     parse_orders,
     parse_rules,
 )
-from uns_demo.uns import Message
 
-RULES_FILE = Path(__file__).resolve().parents[1] / "config" / "rules.yaml"
+RULES_FILE = Path(__file__).resolve().parents[2] / "config" / "rules.yaml"
 ALARM = f"{uns.RULES}/sobrepresion-linea-104"
 EXT_12 = "planta1/exterior/ext-12/estado"
 

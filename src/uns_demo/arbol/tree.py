@@ -15,8 +15,8 @@ import time
 
 import paho.mqtt.client as mqtt
 
-from . import uns
-from .uns import Message
+from ..compartido import uns
+from ..compartido.uns import Message
 
 
 def render(values: dict[str, Message]) -> str:

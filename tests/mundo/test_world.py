@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from uns_demo.world import (
+from uns_demo.mundo.world import (
     LEVEL_START,
     LEVEL_STOP,
     NORMAL_BAR,
@@ -15,7 +15,7 @@ from uns_demo.world import (
     pack_db,
 )
 
-DATASET = Path(__file__).resolve().parents[1] / "dataset"
+DATASET = Path(__file__).resolve().parents[2] / "dataset"
 
 
 def scenario(scale=1.0):

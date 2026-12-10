@@ -1,5 +1,5 @@
-from uns_demo.tree import render
-from uns_demo.uns import Message
+from uns_demo.arbol.tree import render
+from uns_demo.compartido.uns import Message
 
 
 def test_renders_the_namespace_as_an_indented_tree():
@@ -32,7 +32,7 @@ def _fake_broker(monkeypatch, retained):
     """A broker like ours: anonymous clients are refused; the user ``tree`` sees the retained values."""
     import time
 
-    from uns_demo import tree
+    from uns_demo.arbol import tree
 
     class FakeClient:
         def __init__(self, *args, **kwargs) -> None:

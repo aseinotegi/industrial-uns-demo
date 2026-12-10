@@ -23,8 +23,8 @@ import threading
 import time as _time
 from datetime import datetime
 
-from . import uns
-from .uns import Message
+from ..compartido import uns
+from ..compartido.uns import Message
 
 log = logging.getLogger("historian")
 
@@ -382,7 +382,7 @@ class Historian:
 def main() -> int:
     import psycopg
 
-    from .bus import Bus, setup_logging, stop_on_signal
+    from ..compartido.mqtt import Bus, setup_logging, stop_on_signal
 
     setup_logging()
     dsn = os.environ.get("DATABASE_URL", "postgresql://uns:uns@localhost:5432/uns")

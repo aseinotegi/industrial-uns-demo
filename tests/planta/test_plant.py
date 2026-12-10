@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from uns_demo.plant import Route, load_plant
+from uns_demo.planta import Route, load_plant
 
 
 def test_route_length_and_points_along_it():
