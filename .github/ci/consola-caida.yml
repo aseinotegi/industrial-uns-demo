@@ -1,0 +1,7 @@
+# Regression test for the smoke test (.github/scripts/humo-en-rojo.sh): the console
+# container runs but serves nothing. The story still happens (the console is not in the
+# loop), so only the console's checks fail, and the smoke test must say so and go red.
+services:
+  console:
+    entrypoint: ["sleep", "infinity"]
+    command: []

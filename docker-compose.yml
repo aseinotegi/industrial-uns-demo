@@ -18,7 +18,9 @@
 #   pids_limit): a runaway service cannot take the whole machine. Together they stay
 #   under 2.5 GB and 2 cores; .github/scripts/comprobar-compose.py checks it in CI.
 # * only the console (8000) and Grafana (3000) are published; the broker only on
-#   localhost, for MQTT Explorer with the read-only user "explorer".
+#   localhost, for MQTT Explorer with the read-only user "explorer". Host ports can be
+#   moved with CONSOLE_PORT, GRAFANA_PORT and BROKER_PORT (e.g. where 8000 is taken);
+#   with GRAFANA_PORT, also set GRAFANA_URL=http://<host>:<port> for the console.
 # Passwords are demo ones unless .env sets them (MQTT_PASSWORD_<SERVICE>, DB_PASSWORD,
 # GRAFANA_DB_PASSWORD, GRAFANA_ADMIN_PASSWORD): set them before running this anywhere but
 # your own computer. docker-compose.publico.yml refuses to start without them.
@@ -72,7 +74,7 @@ services:
         explorer:${MQTT_PASSWORD_EXPLORER:-explorer}
     volumes:
       - ./config/mosquitto:/mosquitto/config:ro
-    ports: ["127.0.0.1:1883:1883"]
+    ports: ["127.0.0.1:${BROKER_PORT:-1883}:1883"]
     networks: [uns]
 
   # The physical plant: line 104, tank, pump, the Siemens S7 PLC and what the camera sees.
@@ -230,7 +232,7 @@ services:
     pids_limit: 128
     image: grafana/grafana-oss:11.3.0
     depends_on: [timescaledb]
-    ports: ["3000:3000"]
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -266,7 +268,7 @@ services:
       SERVICES_FILE: /app/config/servicios.yaml
     volumes:
       - ./config/servicios.yaml:/app/config/servicios.yaml:ro
-    ports: ["8000:8000"]
+    ports: ["${CONSOLE_PORT:-8000}:8000"]
     networks: [uns, publica]
 
   # On demand: docker compose run --rm tree

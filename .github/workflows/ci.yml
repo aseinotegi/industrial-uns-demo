@@ -38,3 +38,14 @@ jobs:
       - run: ./scripts/smoke-test.sh
       - if: always()
         run: docker compose down -v
+
+  demo-rojo:
+    # Regression test of the smoke test itself: with the console down it must go red and
+    # name the failed checks (a `cmd && echo ✓` once let it pass whatever failed).
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./.github/scripts/humo-en-rojo.sh
+      - if: always()
+        run: docker compose -f docker-compose.yml -f .github/ci/consola-caida.yml down -v
