@@ -16,6 +16,8 @@ El director vio las dos propuestas y decidió:
    el siguiente ciclo. Más compacta, sin quitar la gráfica ni la foto.
 3. **Los textos**, que sonaban a escritos por una IA. Se han reescrito todos: frases cortas, datos y verbos,
    rótulos normales.
+4. **Titular de la portada**: «Sobrepresión en la línea 104, paso a paso».
+5. **Color de acción**: el cian de andersein.com, `#22d3ee`.
 
 Qué se ha hecho con cada punto:
 
@@ -28,6 +30,8 @@ Qué se ha hecho con cada punto:
 | Siguiente ciclo | Junto al botón: «La siguiente empieza sola en 1 min 40 s». La consola ya recibe la fase y la duración del ciclo (`/api/escenario`), no hace falta nada nuevo del servidor |
 | Más compacta | A 1280 px la portada pasa de 1588 a 1459 px de alto con la alarma en curso (de 1529 a 1400 en reposo), con dos bloques más. En el móvil, de 3386 a 2960 px. Titular a 28 px, pasos más cortos, columna de la foto más estrecha y «Por dentro» en una fila sin título |
 | Textos | Tabla completa en «Textos» |
+| Titular | «Sobrepresión en la línea 104, paso a paso» en el `<h1>` de `maquetas/portada.html` y en todas las capturas de la portada |
+| Color de acción | `--accent` pasa a `#22d3ee` en azul noche, con texto `#06202a` sobre el botón. En el tema claro, un cian oscuro, `#0b647c`, porque `#22d3ee` sobre fondo claro no llega a 4,5:1. Medidos de nuevo `--accent`, `--onaccent` y el foco (abajo). El cian solo significa «se puede pulsar» |
 
 Dos cosas que salieron al repasar y que no estaban pedidas:
 
@@ -40,16 +44,13 @@ Dos cosas que salieron al repasar y que no estaban pedidas:
 
 ## Titular de la portada
 
-Tres opciones. **Decide el director**: el titular habla con su voz y no se publica sin su visto bueno.
+**Decidido por el director (10/12/2026): «Sobrepresión en la línea 104, paso a paso».**
 
-| | Titular | Por qué |
-| --- | --- | --- |
-| **1 (preferida, en la maqueta)** | **Qué pasa cuando sube la presión en la línea 104** | Dice lo que hay debajo. No promete nada y nombra la línea, como lo diría alguien enseñando la pantalla a un compañero |
-| 2 | El robot lee el manómetro y cierra la válvula | Sujeto y dos verbos. Más directo, pero deja fuera al PLC, que es la mitad de la comprobación |
-| 3 | Sobrepresión en la línea 104, paso a paso | El más corto. Funciona como rótulo, aunque con la alarma en curso repite lo que ya dice la banda roja |
+La entradilla que lo acompaña: «Cada 6 minutos sube la presión. Si la foto del manómetro y el PLC pasan de 6 bar,
+el robot cierra la XV-104.»
 
-La entradilla va con cualquiera de los tres: «Cada 6 minutos sube la presión. Si la foto del manómetro y el PLC
-pasan de 6 bar, el robot cierra la XV-104.»
+Historial, por si hace falta volver: se propusieron tres opciones. Las otras dos eran «Qué pasa cuando sube la
+presión en la línea 104» y «El robot lee el manómetro y cierra la válvula».
 
 ## Textos
 
@@ -65,7 +66,7 @@ como nombre de la página y de la regla.
 | Dónde | Antes | Después |
 | --- | --- | --- |
 | Antetítulo | Demostración en directo | (se quita) |
-| Titular | De una foto a una válvula cerrada, sin intervención humana | Qué pasa cuando sube la presión en la línea 104 |
+| Titular | De una foto a una válvula cerrada, sin intervención humana | Sobrepresión en la línea 104, paso a paso |
 | Entradilla | Un PLC y una cámara miden la misma tubería. Si los dos coinciden en que la presión se ha disparado, una regla ordena al robot cerrar la válvula. Todo viaja por un único bus de datos. | Cada 6 minutos sube la presión. Si la foto del manómetro y el PLC pasan de 6 bar, el robot cierra la XV-104. |
 | Junto al botón, en reposo | Dura unos 3 minutos y se ve en esta página. Es una perturbación simulada: detrás no hay una planta real. | La siguiente empieza sola en 1 min 40 s. |
 | Botón, en curso | Sobrepresión en curso… | Sobrepresión en curso |
@@ -151,7 +152,7 @@ como nombre de la página y de la regla.
 | Dónde | Antes | Después |
 | --- | --- | --- |
 | Título | Componentes y fichas de diseño | Componentes |
-| Entradilla | Cada pieza en todos sus estados y en los dos temas. Lo normal es gris; el color solo aparece cuando algo no va bien, y siempre acompañado de una forma y un texto. | Todas las piezas, en cada estado. Lo normal va en gris. El rojo es alarma y el ámbar es aviso. El azul marca lo que se puede pulsar. |
+| Entradilla | Cada pieza en todos sus estados y en los dos temas. Lo normal es gris; el color solo aparece cuando algo no va bien, y siempre acompañado de una forma y un texto. | Todas las piezas, en cada estado. Lo normal va en gris. El rojo es alarma y el ámbar es aviso. El cian marca lo que se puede pulsar. |
 | Paleta | Los contrastes están calculados con la fórmula de WCAG 2.2 sobre los valores hexadecimales, no a ojo. Texto: 4,5:1 como mínimo. Bordes de control y marcas de estado: 3:1. | Contraste calculado con la fórmula de WCAG 2.2. Mínimo 4,5:1 en texto y 3:1 en bordes y marcas. |
 | Temas | Tema oscuro (por defecto) · Tema claro | Azul noche · Claro (opcional) |
 | Ficha | Interacción: enlace, foco, acción | Lo que se pulsa |
@@ -188,7 +189,8 @@ Arriba llevan una barra para cambiar de estado y de tema.
 | [`maquetas/vision.html`](maquetas/vision.html) | La foto, su lectura y la comparación con el PLC | `capturas/maqueta-vision-*.png`, `maqueta-vision-claro-1280.png` |
 | [`maquetas/componentes.html`](maquetas/componentes.html) | Fichas, marcas y cada componente en todos sus estados | `capturas/maqueta-componentes-*.png` |
 
-Las capturas `*-390-primera-pantalla.png` son lo que se ve en un móvil sin desplazarse.
+Las capturas `*-390-primera-pantalla.png` son lo que se ve en un móvil sin desplazarse. Van comprimidas con
+paleta para que ninguna pase de 400 kB. Las dos de componentes, además, van a densidad 1.
 
 ![Portada con la sobrepresión en curso](capturas/maqueta-portada-alarma-1280.png)
 
@@ -225,8 +227,8 @@ El tema por defecto es azul noche, como en andersein.com. El claro es opcional y
 | `--ink1` | Texto y valores | `#e8edf3` | `#15181c` |
 | `--ink2` | Texto secundario | `#a9b4c3` | `#414850` |
 | `--ink3` | Metadatos | `#8a97a8` | `#555d67` |
-| `--accent` | Lo que se pulsa | `#8fb4ff` | `#1d4fc4` |
-| `--onaccent` | Texto sobre el botón principal | `#0b1326` | `#ffffff` |
+| `--accent` | Lo que se pulsa | `#22d3ee` | `#0b647c` |
+| `--onaccent` | Texto sobre el botón principal | `#06202a` | `#ffffff` |
 | `--alarm` | Alarma | `#ff6b5f` | `#c3221c` |
 | `--alarmbg` | Fondo de banda de alarma | `#3a1719` | `#f6d5d2` |
 | `--onalarm` | Signo sobre alarma | `#1d0503` | `#ffffff` |
@@ -237,8 +239,9 @@ El tema por defecto es azul noche, como en andersein.com. El claro es opcional y
 
 No hay verde. Lo correcto no lleva marca, o lleva un visto gris cuando hay que decir «hecho» o «coincide».
 
-El color de acción sigue siendo el azul claro de B. La web oficial usa un cian (`#22d3ee`). Si el director lo
-prefiere es cambiar una ficha, pero entonces el cian solo puede significar «se puede pulsar».
+El color de acción es el cian de andersein.com (`#22d3ee`), decidido por el director el 10/12/2026. Solo
+significa «se puede pulsar»: enlaces, foco y el botón principal. El robot actuando sigue sin color. En el tema
+claro va un cian oscuro (`#0b647c`), porque el de la web no da contraste sobre fondo claro.
 
 ### Contraste medido (WCAG 2.2)
 
@@ -261,10 +264,10 @@ sobre la superficie realzada (5,3:1).
 | `--line2` sobre `--bg0` | 3:1 | 4,3:1 | 3,4:1 |
 | `--line2` sobre `--bg1` | 3:1 | 4,0:1 | 3,8:1 |
 | `--line2` sobre `--bg2` | 3:1 | 3,6:1 | 4,1:1 |
-| `--accent` sobre `--bg0` | 4,5:1 | 9,1:1 | 5,6:1 |
-| `--accent` sobre `--bg1` | 4,5:1 | 8,4:1 | 6,2:1 |
-| `--accent` sobre `--bg2` | 4,5:1 | 7,6:1 | 6,7:1 |
-| `--onaccent` sobre `--accent` | 4,5:1 | 8,9:1 | 7,1:1 |
+| `--accent` sobre `--bg0` | 4,5:1 | 10,5:1 | 5,3:1 |
+| `--accent` sobre `--bg1` | 4,5:1 | 9,7:1 | 5,9:1 |
+| `--accent` sobre `--bg2` | 4,5:1 | 8,7:1 | 6,4:1 |
+| `--onaccent` sobre `--accent` | 4,5:1 | 9,3:1 | 6,7:1 |
 | `--alarm` sobre `--bg0` | 3:1 | 6,8:1 | 4,7:1 |
 | `--alarm` sobre `--bg1` | 3:1 | 6,3:1 | 5,2:1 |
 | `--alarm` sobre `--bg2` | 3:1 | 5,6:1 | 5,6:1 |
@@ -281,6 +284,15 @@ sobre la superficie realzada (5,3:1).
 
 El color de estado va en la marca y en el borde o el fondo de una banda. El texto de al lado va siempre en
 `--ink1`.
+
+El foco es un contorno de 2 px en `--accent`. Necesita 3:1 contra lo que tiene detrás (WCAG 2.4.13 y 1.4.11).
+Además de los tres fondos de la tabla, se ha medido sobre los otros sitios donde puede caer:
+
+| Foco (`--accent`) sobre | Mínimo | Azul noche | Claro |
+| --- | --- | --- | --- |
+| `--inset` | 3:1 | 10,8:1 | 4,8:1 |
+| `--alarmbg` (enlace de la banda de alarma) | 3:1 | 8,8:1 | 4,9:1 |
+| `--warnbg` | 3:1 | 7,9:1 | 5,2:1 |
 
 ### Tipografía
 
@@ -438,7 +450,7 @@ la estructura de ninguna página y arreglan lo que se mide.
 | 4 | **Móvil sin desbordes.** Barra de pestañas, tablas con desplazamiento propio, objetivos de 40 px | A 390 px, en las 9 páginas, `scrollWidth` igual a `innerWidth` y ningún elemento fuera. Ningún control por debajo de 24 px |
 | 5 | **Idioma y textos.** Los textos de la tabla de «Textos», nombres legibles («Fuera de soporte»), decimales con coma con una sola función de formato | La prueba busca la lista de textos en inglés de la auditoría y no encuentra ninguno |
 | 6 | **Indicador de señal y válvula** como componentes, en Planta y PLC. El límite se lee de la regla | Los estados coinciden con la maqueta de componentes |
-| 7 | **Portada nueva**: titular aprobado por el director, botón con el aviso de ciclo, pasos en curso, gráfica, foto, esquema de la línea y alarmas activas | A los 5 s de provocar la sobrepresión la portada dice en texto qué paso va. Con el ciclo acabado, los pasos siguen visibles. El aviso de ciclo sale de `/api/escenario` |
+| 7 | **Portada nueva**: el titular decidido, botón con el aviso de ciclo, pasos en curso, gráfica, foto, esquema de la línea y alarmas activas | A los 5 s de provocar la sobrepresión la portada dice en texto qué paso va. Con el ciclo acabado, los pasos siguen visibles. El aviso de ciclo sale de `/api/escenario` |
 | 8 | **Último ciclo.** La portada lo enseña a quien llega después (dependencia 1) | Recargar la página después de un ciclo lo sigue enseñando, con sus horas |
 | 9 | **Banda de alarma** en todas las páginas | Con una regla con orden activa, la banda sale en las 9 páginas y enlaza a la portada |
 | 10 | **Visión nueva**: abre en PI-104, foto y PLC, respuestas grabadas, zona de subida | La página enseña la diferencia entre foto y PLC y si entra en tolerancia. El aviso de Gemini se ve sin desplazarse dentro de su tarjeta |
@@ -464,10 +476,10 @@ El aviso del siguiente ciclo no depende de nadie. La consola ya tiene `fase_s`, 
 
 - **Se mide**: la edad del dato, el estado sin conexión, los desbordes en móvil, los contrastes, los objetivos
   táctiles, el idioma y que la portada diga en texto qué pasa. Son los PR 1 a 5 y el 7.
-- **Decidido por el director**: fondo azul noche, portada de B con el esquema, las alarmas y el aviso de ciclo
-  de A, reglas de color de B.
-- **Sigue siendo gusto y decide el director**: el titular de la portada (tres opciones arriba), azul claro o
-  cian como color de acción, y no usar verde.
+- **Decidido por el director (10/12/2026)**: fondo azul noche, portada de B con el esquema, las alarmas y el
+  aviso de ciclo de A, reglas de color de B, el titular «Sobrepresión en la línea 104, paso a paso» y el cian
+  `#22d3ee` como color de acción.
+- **Sigue siendo gusto**: no usar verde.
 
 ## Créditos y licencias
 

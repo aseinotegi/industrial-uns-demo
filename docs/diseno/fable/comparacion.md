@@ -1,7 +1,8 @@
 # Comparación de las dos propuestas (10/12/2026)
 
 > **Decidido el 10/12/2026.** El director eligió el fondo azul noche de A y la portada de B con el esquema, las
-> alarmas y el aviso de ciclo de A. Está en [`propuesta.md`](propuesta.md), «Decisión del director». Lo de abajo
+> alarmas y el aviso de ciclo de A. Después fijó el titular («Sobrepresión en la línea 104, paso a paso») y el
+> cian de andersein.com como color de acción. Está en [`propuesta.md`](propuesta.md), «Decisión del director». Lo de abajo
 > es la comparación tal como se escribió antes de decidir, y sus capturas de B ya son las de la versión final.
 
 - **A**: la propuesta anterior, [`../2026-12-10-propuesta.md`](../2026-12-10-propuesta.md), con sus maquetas en
