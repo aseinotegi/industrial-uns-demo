@@ -2,6 +2,14 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.1 — 10/12/2026
+
+### Arreglos
+- El histórico ya no se para para siempre por un mensaje que la base no acepta: se limpia o se descarta solo, se
+  cuenta, y el resto se sigue guardando. La cola en memoria tiene tope. (#19, PR #22)
+- Si la base se cuelga, el historian no se bloquea: sigue recibiendo del broker sin que este lo eche, avisa con
+  `sin-conexion` en su salud y, cuando la base vuelve, escribe lo acumulado y vuelve a `ok`. (#19, PR #22)
+
 ## 1.1.0 — 10/12/2026
 
 ### Novedades
