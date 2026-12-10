@@ -2,6 +2,46 @@
 
 Lo escribe el maestro: qué se hizo, qué se decidió y por qué, y qué sigue. Lo más reciente arriba.
 
+## 10/12/2026 (noche) — Rediseño de la consola y reorganización por dominio
+
+**Despliegue verificado.** El director desplegó los arreglos de la tarde como `as`. Comprobado desde fuera: sin
+puertos publicados, la historia completa en público y Grafana con 24 h de datos seguidas.
+
+**Rediseño.** Nuevo agente `diseno`, con dos propuestas hechas por separado: A (Opus) y B (Fable). Coinciden en
+doce puntos. El director eligió la portada B con el fondo azul noche de A, el cian de andersein.com y el titular
+«Sobrepresión en la línea 104, paso a paso». También pidió que los textos suenen escritos por una persona. La
+consola lo implementó en plant-console 1.2.0 (#5) y lo pulió en 1.2.1 (#13, histórico real y estados de Visión) y
+1.2.2 (#12, sin pie de página y con crédito junto a cada foto). La propuesta B se fusionó aplastada (#31) para no
+meter 16 MB de capturas en el historial.
+
+**Screaming Architecture** (decisión del director, regla en AGENTS.md, #32). Los cuatro repositorios quedan
+organizados por dominio: consola web (#5) y servidor (#15), demo (#39, que sustituye al #36), pasarela (#2) e
+inspector (#5). Cada uno tiene su prueba de arquitectura con casos negativos. Lo que aún mezcla lógica y E/S queda
+como deuda nombrada (demo#38, pasarela#3, inspector#6).
+
+**Planta.** En reposo, la foto y el PLC ya coinciden: la presión normal simulada pasa a 5,3 bar, que es la de la
+única foto real bajo la alarma. Las reglas tienen nombres cortos (demo 1.1.2, #35).
+
+**CI.** Las pruebas de la web corren en la CI y se exige un mínimo de 90 (#7, #14). La demo ya se puede probar
+contra ramas de los satélites con `workflow_dispatch`, construidas por commit y con permisos de solo lectura (#42,
+#47). Así se cierran R1 y R5. Esa prueba cazó un import roto en la reorganización de la demo antes de que llegara
+a `main`.
+
+**Errores del maestro.**
+- Al fusionar #35 se borró su rama, y GitHub cerró #36, que la tenía como base.
+- Se fusionó #42 con el job `demo` en rojo y con tres commits temporales de operación dentro. Solo afectaba a la
+  CI y se revirtió en #46.
+
+Desde ahora: antes de fusionar se comprueba la CI de la cabeza exacta y si otro PR usa la rama como base.
+
+**Sigue.**
+- Inspector#4 (explicación en castellano), en revisión.
+- Regrabar las respuestas con el cupo gratuito de Gemini (autorizado por el director, a la espera de una clave para
+  `uns`).
+- R4: prueba de que la pasarela no escribe en el PLC (gateway#4).
+- R6: huecos de la prueba de arquitectura de la demo.
+- Desplegar todo con copia de seguridad `antes-diseno`.
+
 ## 10/12/2026 (tarde) — Primer análisis a fondo y primeros arreglos
 
 **Análisis.** Tres analistas en paralelo; solo uno levantó Docker, para no pasar de los topes de memoria. Cada uno

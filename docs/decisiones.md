@@ -17,6 +17,9 @@ Separa las decisiones del director de las del equipo (IA). Las escribe el maestr
   de acción cian como andersein.com y el titular «Sobrepresión en la línea 104, paso a paso». Los textos de la demo
   tienen que sonar escritos por una persona.
 
+- **10/12/2026**: Gemini es del plan gratuito, sin tarjeta. Se puede usar su cupo (por ejemplo, para regrabar
+  respuestas) sin dejar sin cupo a la demo pública. Pasar a pago o cambiar de modelo sigue siendo decisión suya.
+
 ## Del equipo (IA)
 
 - **10/12/2026**: umbrales de uso más bajos que los de mugituz (ahorro 70 %, pausa 85 %) porque comparten cuenta y
@@ -37,3 +40,7 @@ Separa las decisiones del director de las del equipo (IA). Las escribe el maestr
   lugar de forzar el push.
 - **10/12/2026**: `MAX_SOCKETS_PER_VISITOR` es 20 y no 5 en escaparate, para que un público que comparte IP (una
   charla, una oficina) no se quede sin datos en vivo.
+- **10/12/2026**: la propuesta de diseño B (#31) se fusionó aplastada, como excepción al `--merge`, para no meter
+  en `main` los ~16 MB de capturas de sus primeros commits. Solo para PR de documentación sin versión.
+- **10/12/2026**: un PR de satélite que pueda romper la composición no se fusiona sin pasar antes la prueba de humo
+  de la demo contra su rama (`workflow_dispatch`).
