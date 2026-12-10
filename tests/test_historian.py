@@ -148,3 +148,12 @@ def test_an_existing_reader_gets_its_password_updated_not_recreated():
     cur = Recorder(existing=True)
     Historian._reader(cur, "new")
     assert "ALTER ROLE" in " ".join(cur.sql)
+
+
+def test_the_reader_has_bounded_memory_and_temp_space():
+    """A heavy query must fail with a database error, not make the OS kill the database."""
+    cur = Recorder()
+    Historian._reader(cur, "s3cret")
+    text = " ".join(cur.sql)
+    assert "SET work_mem = '16MB'" in text
+    assert "SET temp_file_limit = '64MB'" in text
