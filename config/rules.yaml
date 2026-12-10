@@ -8,7 +8,7 @@
 
 rules:
 - id: sobrepresion-linea-104
-  description: Sobrepresión en la línea 104 confirmada por visión y PLC
+  description: Sobrepresión en la línea 104
   mode: act
   when:
   - {topic: planta1/exterior/pi-104/presion, above: 6.0, max_age_s: 45, quality: good}
@@ -19,7 +19,7 @@ rules:
   - {topic: planta1/exterior/xv-104/orden, value: cerrar}
 
 - id: nivel-alto-t-101
-  description: El depósito T-101 pasa del 90 %
+  description: Nivel alto en T-101
   mode: notify
   when:
   - {topic: planta1/tanques/lt-101/nivel, above: 90.0, max_age_s: 30}
@@ -27,7 +27,7 @@ rules:
   - {topic: planta1/tanques/lt-101/nivel, below: 80.0}
 
 - id: extintor-ext-12
-  description: El robot ha visto el extintor EXT-12 fuera de su soporte o sin presión
+  description: EXT-12 fuera de su soporte
   mode: notify
   when:
   - {topic: planta1/exterior/ext-12/estado, equals: NOK, quality: good}
@@ -35,7 +35,7 @@ rules:
   - {topic: planta1/exterior/ext-12/estado, equals: OK, quality: good}
 
 - id: extintor-ext-14
-  description: El robot ha visto el extintor EXT-14 fuera de su soporte o sin presión
+  description: EXT-14 fuera de su soporte
   mode: notify
   when:
   - {topic: planta1/control/ext-14/estado, equals: NOK, quality: good}

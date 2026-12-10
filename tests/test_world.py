@@ -222,3 +222,12 @@ def test_a_disturbance_can_be_asked_for_and_starts_at_once():
 
 def test_profile_knows_when_the_disturbance_starts():
     assert scenario().profile.rise_at == 80
+
+
+def test_at_rest_the_gauge_photo_and_the_plc_agree():
+    # The dataset has one photo of PI-104 below the alarm (5.3 bar): the plant at rest
+    # has to read about that, or the console says "no coinciden" with no disturbance.
+    line, camera = Line(scenario(), seed=1), Camera(DATASET, seed=1)
+    run(line, 0, 20)
+    photo = camera.shoot("PI-104", line)
+    assert abs(float(photo.value) - line.transmitter()) <= 0.2
