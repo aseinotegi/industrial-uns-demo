@@ -1,0 +1,225 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maqueta · Visión · Consola de planta (simulada)</title><style>
+/* Fichas de diseño (propuesta A, «Sala de control nocturna»). Ver docs/diseno/2026-12-10-propuesta.md */
+:root {
+  --bg: #0b1119; --s1: #121a25; --s2: #1a2431; --divider: #2a3545; --control: #5d6b7e;
+  --ink: #e8edf3; --soft: #a9b4c3; --faint: #8a97a8; --equipo: #7a8696;
+  --alarma: #ff6b6b; --aviso: #f5b83d; --accion: #3fd4f0; --simulado: #c9a7ff;
+  --alarma-bg: rgba(255,107,107,.12); --aviso-bg: rgba(245,184,61,.12); --accion-bg: rgba(63,212,240,.10);
+  --sans: Inter, ui-sans-serif, "Segoe UI", Roboto, "Helvetica Neue", "Liberation Sans", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --t-12: 12px; --t-13: 13px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-28: 28px; --t-40: 40px;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-6: 24px; --e-8: 32px; --e-12: 48px;
+  --r-1: 6px; --r-2: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--t-14)/1.5 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+a { color: var(--accion); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.mono { font-family: var(--mono); font-size: .92em; }
+.soft { color: var(--soft); } .faint { color: var(--faint); }
+.eyebrow { font-size: var(--t-12); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+
+/* cabecera */
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--e-6); height: 56px; padding: 0 var(--e-6); background: rgba(11,17,25,.94); border-bottom: 1px solid var(--divider); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 650; white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; }
+.sim { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-12); font-weight: 600; letter-spacing: .04em; color: var(--simulado); border: 1px solid rgba(201,167,255,.55); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.sim::before { content: ""; width: 8px; height: 8px; background: repeating-linear-gradient(135deg, var(--simulado) 0 2px, transparent 2px 4px); border-radius: 2px; }
+.nav { display: flex; gap: 2px; }
+.nav a { color: var(--soft); padding: 8px 12px; border-radius: var(--r-1); font-size: var(--t-14); min-height: 36px; display: inline-flex; align-items: center; }
+.nav a:hover { color: var(--ink); background: var(--s1); text-decoration: none; }
+.nav a[aria-current] { color: var(--ink); background: var(--s2); box-shadow: inset 0 -2px 0 var(--accion); }
+.nav .sep { width: 1px; background: var(--divider); margin: 8px 6px; }
+.live { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: var(--t-13); white-space: nowrap; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); box-shadow: 0 0 0 3px rgba(169,180,195,.15); }
+.menu { display: none; }
+
+main { max-width: 1400px; margin: 0 auto; padding: var(--e-6); display: grid; gap: var(--e-6); }
+.card { background: var(--s1); border: 1px solid var(--divider); border-radius: var(--r-2); padding: var(--e-4) var(--e-6) var(--e-6); min-width: 0; }
+.card-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); margin-bottom: var(--e-4); }
+.card-h h2 { font-size: var(--t-16); font-weight: 650; }
+
+/* estados de proceso: forma + color + texto */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-12); font-weight: 650; border-radius: 4px; padding: 1px 8px; line-height: 20px; white-space: nowrap; }
+.chip.alarma { background: var(--alarma); color: var(--bg); }
+.chip.aviso { background: var(--aviso); color: var(--bg); }
+.chip.accion { background: var(--accion-bg); color: var(--accion); border: 1px solid rgba(63,212,240,.5); }
+.chip.normal { color: var(--soft); border: 1px solid var(--control); }
+.chip.viejo { color: var(--faint); border: 1px dashed var(--control); }
+.ico { width: 12px; height: 12px; flex: none; }
+
+/* botón */
+.btn { font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid var(--control); border-radius: var(--r-1); padding: 8px 14px; min-height: 40px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.btn:hover { border-color: var(--soft); background: var(--s2); }
+
+/* indicador analógico ISA-101 */
+.ai { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: end; }
+.ai .who { font-size: var(--t-13); color: var(--soft); }
+.ai .who b { color: var(--ink); font-weight: 650; font-family: var(--mono); font-size: 12.5px; margin-right: 6px; }
+.ai .val { font-size: var(--t-20); font-weight: 650; text-align: right; line-height: 1.1; }
+.ai .val small { font-size: var(--t-13); color: var(--soft); font-weight: 400; margin-left: 3px; }
+.ai .bar { grid-column: 1 / -1; position: relative; height: 10px; margin: 6px 0 2px; background: var(--s2); border-radius: 2px; }
+.ai .bar .band { position: absolute; top: 0; bottom: 0; background: rgba(169,180,195,.16); border-left: 1px solid rgba(169,180,195,.35); border-right: 1px solid rgba(169,180,195,.35); }
+.ai .bar .lim { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--alarma); }
+.ai .bar .ptr { position: absolute; top: -4px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--ink); transform: translateX(-6px); }
+.ai .meta { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: var(--t-12); color: var(--faint); }
+.ai.alarma .val { color: var(--alarma); }
+.ai.alarma .ptr { border-top-color: var(--alarma); }
+.ai.viejo .val { color: var(--faint); }
+.ai.viejo .ptr { border-top-color: var(--faint); opacity: .7; }
+
+.foot { max-width: 1400px; margin: 0 auto; padding: 0 var(--e-6) var(--e-8); color: var(--faint); font-size: var(--t-12); display: flex; gap: var(--e-4); flex-wrap: wrap; justify-content: space-between; }
+
+@media (max-width: 760px) {
+  .top { padding: 0 var(--e-4); gap: var(--e-3); }
+  .nav, .live span { display: none; }
+  .menu { display: inline-flex; margin-left: 0; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--control); border-radius: var(--r-1); background: none; color: var(--ink); }
+  .live { margin-left: auto; }
+  main { padding: var(--e-4); gap: var(--e-4); }
+  .card { padding: var(--e-4); }
+  .foot { padding: 0 var(--e-4) var(--e-6); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style></head><body>
+<style>
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--e-6); flex-wrap: wrap; }
+.head h1 { font-size: var(--t-28); font-weight: 680; letter-spacing: -0.015em; }
+.head p { color: var(--soft); margin-top: 6px; max-width: 70ch; }
+.pois { display: flex; gap: var(--e-2); flex-wrap: wrap; }
+.pois button { font: inherit; font-size: var(--t-13); color: var(--soft); background: transparent; border: 1px solid var(--control); border-radius: var(--r-1); padding: 0 12px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.pois button[aria-pressed="true"] { color: var(--ink); background: var(--s2); border-color: var(--accion); }
+.pois .k { font-family: var(--mono); font-weight: 600; color: inherit; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+.photo { position: relative; border-radius: var(--r-1); overflow: hidden; background: #2b2f35; }
+.photo svg { display: block; width: 100%; height: auto; }
+.photo figcaption { display: flex; justify-content: space-between; gap: var(--e-3); padding: var(--e-3) 0 0; font-size: var(--t-12); color: var(--faint); background: var(--s1); }
+.reading { display: grid; gap: var(--e-4); }
+.big { display: flex; align-items: baseline; gap: 8px; }
+.big b { font-size: var(--t-40); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--alarma); }
+.big span { color: var(--soft); font-size: var(--t-16); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--e-4); font-size: var(--t-13); margin: 0; }
+.kv dt { color: var(--soft); } .kv dd { margin: 0; text-align: right; }
+.conf { height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden; } .conf i { display: block; height: 100%; width: 95%; background: var(--soft); }
+details { border-top: 1px solid var(--divider); padding-top: var(--e-3); }
+summary { cursor: pointer; color: var(--soft); font-size: var(--t-13); min-height: 32px; display: flex; align-items: center; }
+.strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--e-3); }
+.strip figure { margin: 0; border: 1px solid var(--divider); border-radius: var(--r-1); overflow: hidden; background: var(--s1); }
+.strip figure.alarma { border-color: var(--alarma); }
+.strip svg { display: block; width: 100%; height: auto; }
+.strip figcaption { padding: 6px 8px; font-size: var(--t-12); display: flex; justify-content: space-between; gap: 6px; }
+.strip figcaption b { font-weight: 650; }
+.try { display: grid; grid-template-columns: 1fr auto; gap: var(--e-4); align-items: center; }
+.try p { color: var(--soft); font-size: var(--t-13); }
+.drop { border: 1px dashed var(--control); border-radius: var(--r-1); padding: var(--e-4); display: flex; align-items: center; gap: var(--e-4); }
+@media (max-width: 760px) {
+  .head h1 { font-size: 24px; }
+  .pois { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; }
+  .pois button { flex: none; }
+  .layout { grid-template-columns: 1fr; gap: var(--e-4); }
+  .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .strip figure:nth-child(n+4) { display: none; }
+  .try { grid-template-columns: 1fr; }
+  .drop { flex-direction: column; align-items: stretch; }
+}
+</style>
+<header class="top">
+  <a class="brand" href="inicio.html"><svg viewBox="0 0 32 32" fill="none" stroke="#3fd4f0" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="7" y="11" width="18" height="11" rx="3"/><circle cx="21" cy="16.5" r="2" fill="#3fd4f0" stroke="none"/><path d="M11 25v-3M21 25v-3"/></svg>Consola de planta</a>
+  <span class="sim">SIMULACIÓN</span>
+  <nav class="nav" aria-label="Secciones">
+    <a href="inicio.html">Historia</a><a href="#">Planta</a><a href="#">PLC</a><a href="#" aria-current="page">Visión</a><a href="#">Reglas</a>
+    <span class="sep"></span><a href="#">Datos ▾</a><a href="#">Arquitectura</a>
+  </nav>
+  <div class="live"><i></i><span>En directo · broker conectado</span></div>
+  <button class="menu" aria-label="Menú"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2"><path d="M2 4h14M2 9h14M2 14h14"/></svg></button>
+</header>
+<main>
+  <section class="head">
+    <div>
+      <p class="eyebrow">Visión · lectura de fotos con IA</p>
+      <h1>PI-104, manómetro de la línea 104</h1>
+      <p>El robot hace la foto en su ronda; la IA localiza la aguja y devuelve la lectura con su confianza. La consola no se fía sola: la compara con el PLC.</p>
+    </div>
+  </section>
+  <div class="pois" role="group" aria-label="Puntos de inspección">
+    <button aria-pressed="true"><svg width="12" height="11" viewBox="0 0 12 11"><path d="M0 11 L6 0 L12 11 Z" fill="#ff6b6b"/></svg><span class="k">PI-104</span>8,0 bar</button>
+    <button aria-pressed="false"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="#f5b83d"/></svg><span class="k">EXT-12</span>fuera de soporte</button>
+    <button aria-pressed="false"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="#f5b83d"/></svg><span class="k">EXT-14</span>fuera de soporte</button>
+    <button aria-pressed="false"><span class="k">PI-201</span>1,7 bar</button>
+    <button aria-pressed="false"><span class="k">PI-610</span>21 bar</button>
+    <button aria-pressed="false"><span class="k">PIV-801</span>−20 kPa</button>
+    <button aria-pressed="false" title="La última foto no se pudo leer"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="none" stroke="#a9b4c3" stroke-width="1.5" stroke-dasharray="2 2"/></svg><span class="k">PI-402</span>no legible</button>
+  </div>
+
+  <div class="layout">
+    <section class="card" aria-label="La foto">
+      <div class="card-h"><h2>Última foto</h2><span class="faint" style="font-size:13px">robot-01 · 15:29:14 · hace 14 s</span></div>
+      <figure class="photo" style="margin:0">
+        <svg viewBox="0 0 800 560" role="img" aria-label="Ilustración de un manómetro con el recuadro que marca la IA">
+          <defs><radialGradient id="g" cx="50%" cy="40%"><stop offset="0" stop-color="#4a4f57"/><stop offset="1" stop-color="#25292f"/></radialGradient></defs>
+          <rect width="800" height="560" fill="url(#g)"/>
+          <rect x="0" y="250" width="800" height="70" fill="#5b6068"/><rect x="0" y="258" width="800" height="8" fill="#6c7179"/>
+          <rect x="385" y="300" width="30" height="60" fill="#8a8e95"/>
+          <circle cx="400" cy="210" r="150" fill="#9a9ea5"/><circle cx="400" cy="210" r="136" fill="#f1eee6"/>
+          <g stroke="#2b2f35" stroke-width="3">
+            <path d="M304 306 L314 296"/><path d="M276 210 L290 210"/><path d="M304 114 L314 124"/><path d="M400 86 L400 100"/><path d="M496 114 L486 124"/><path d="M524 210 L510 210"/><path d="M496 306 L486 296"/>
+          </g>
+          <path d="M454 103 A 122 122 0 0 1 486 296" stroke="#c0392b" stroke-width="8" fill="none"/>
+          <g font-family="Liberation Sans, Arial" font-size="22" fill="#2b2f35" text-anchor="middle"><text x="330" y="290">0</text><text x="305" y="217">2</text><text x="330" y="146">4</text><text x="400" y="122">5</text><text x="470" y="146">6</text><text x="484" y="200">8</text><text x="470" y="290">10</text></g>
+          <text x="400" y="270" font-family="Liberation Sans, Arial" font-size="18" fill="#2b2f35" text-anchor="middle">bar</text>
+          <path d="M400 210 L500 198" stroke="#1d1f22" stroke-width="6" stroke-linecap="round"/><circle cx="400" cy="210" r="14" fill="#1d1f22"/>
+          <rect x="240" y="50" width="320" height="320" fill="none" stroke="#3fd4f0" stroke-width="3"/>
+          <rect x="240" y="18" width="220" height="32" fill="#3fd4f0"/><text x="252" y="41" font-family="Liberation Sans, Arial" font-size="20" font-weight="700" fill="#0b1119">PI-104 · 8,0 bar · 95 %</text>
+          <text x="784" y="544" font-family="Liberation Sans, Arial" font-size="16" fill="#c9ccd1" text-anchor="end">Ilustración para la maqueta</text>
+        </svg>
+        <figcaption><span>Recuadro y lectura dibujados por la consola a partir del JSON del inspector</span><span>Foto 1/8 del catálogo</span></figcaption>
+      </figure>
+    </section>
+
+    <div class="reading">
+      <section class="card" aria-label="Lectura">
+        <div class="card-h"><h2>Lectura</h2><span class="chip alarma"><svg class="ico" viewBox="0 0 12 11"><path d="M0 11 L6 0 L12 11 Z" fill="#0b1119"/></svg>sobre el límite</span></div>
+        <div class="big"><b>8,0</b><span>bar</span></div>
+        <div style="margin:12px 0 4px;display:flex;justify-content:space-between;font-size:13px"><span class="soft">Confianza</span><span>95 % · fiable</span></div>
+        <div class="conf"><i></i></div>
+        <dl class="kv" style="margin-top:16px">
+          <dt>Modelo</dt><dd>Gemini · respuesta grabada en la ronda</dd>
+          <dt>Tiempo de respuesta</dt><dd>— (grabada)</dd>
+          <dt>Comprobaciones</dt><dd>escala 0–10 bar · unidad bar · aguja visible</dd>
+          <dt>Publicado en</dt><dd class="mono">planta1/exterior/pi-104/presion</dd>
+        </dl>
+        <details style="margin-top:16px"><summary>Qué se le pregunta a la IA</summary></details>
+        <details><summary>Respuesta JSON del inspector</summary></details>
+      </section>
+      <section class="card" aria-label="Comparación con el PLC">
+        <div class="card-h"><h2>¿Coincide con el PLC?</h2><span class="chip normal">sí · Δ 0,0 bar</span></div>
+        <div class="ai alarma"><span class="who"><b>PT-104</b>PLC</span><span class="val">8,0<small>bar</small></span>
+          <div class="bar"><div class="band" style="left:37.5%;width:25%"></div><div class="lim" style="left:75%"></div><div class="ptr" style="left:100%"></div></div>
+          <div class="meta"><span>hace 1 s</span><span>límite de la regla: 6 bar</span></div></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" aria-label="Lecturas recientes">
+    <div class="card-h"><h2>Lecturas recientes de PI-104</h2><a href="#" style="font-size:13px">Ver en el histórico →</a></div>
+    <div class="strip">
+      <figure class="alarma"><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6"/><path d="M80 55 L106 52" stroke="#1d1f22" stroke-width="3"/></svg><figcaption><b style="color:#ff6b6b">8,0 bar</b><span class="faint">15:29</span></figcaption></figure>
+      <figure><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6"/><path d="M80 55 L76 29" stroke="#1d1f22" stroke-width="3"/></svg><figcaption><b>4,2 bar</b><span class="faint">15:23</span></figcaption></figure>
+      <figure class="alarma"><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6"/><path d="M80 55 L105 48" stroke="#1d1f22" stroke-width="3"/></svg><figcaption><b style="color:#ff6b6b">7,9 bar</b><span class="faint">15:22</span></figcaption></figure>
+      <figure><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6"/><path d="M80 55 L77 29" stroke="#1d1f22" stroke-width="3"/></svg><figcaption><b>4,3 bar</b><span class="faint">15:16</span></figcaption></figure>
+      <figure><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6" opacity=".6"/></svg><figcaption><b class="faint">no legible</b><span class="faint">15:10</span></figcaption></figure>
+      <figure><svg viewBox="0 0 160 110"><rect width="160" height="110" fill="#3a3f46"/><circle cx="80" cy="55" r="38" fill="#f1eee6"/><path d="M80 55 L76 29" stroke="#1d1f22" stroke-width="3"/></svg><figcaption><b>4,2 bar</b><span class="faint">15:09</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Prueba con tu foto">
+    <div class="try">
+      <div><h2 style="font-size:16px;margin-bottom:4px">Prueba con tu foto</h2><p>Sube la foto de un manómetro o un extintor. La imagen va a Gemini (Google) para leerla y aquí no se guarda. Límite de toda la demo: 5 por hora.</p></div>
+      <div class="drop"><span class="soft" style="font-size:13px">Arrastra una foto (JPG o PNG, máx. 4 MB)</span><button class="btn">Elegir foto…</button></div>
+    </div>
+  </section>
+</main>
+<footer class="foot"><span>Planta, PLC, robot y escenario simulados: ninguna planta real. Las imágenes de esta maqueta son ilustraciones; en la consola, fotos con sus créditos.</span><span><a href="#">Código</a> · <a href="#">andersein.com</a></span></footer>
+</body></html>
