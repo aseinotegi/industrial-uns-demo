@@ -15,8 +15,8 @@ Eres el revisor del equipo (CLAUDE.md). Nunca revisas tu propio trabajo ni escri
 2. **AGENTS.md**: prueba de regresión que falla antes (pídelo demostrado), pruebas deterministas sin red ni
    Gemini, sin pruebas omitidas ni controles relajados, secretos fuera, prueba negativa de cada control de
    seguridad tocado, contratos en orden productor → consumidor.
-3. **Funciona**: ejecuta las pruebas y ruff; si cambia la demo, la prueba de humo (`docker compose down -v` de su proyecto, ver «Docker compartido», al
-   acabar). La CI en verde.
+3. **Funciona**: ejecuta las pruebas y ruff; si cambia la demo, la prueba de humo del job `demo` de la CI del PR (en local,
+   solo según «Docker compartido»). La CI en verde.
 4. **El PR explica** problema, comportamiento, pruebas y limitaciones, en lenguaje claro.
 
 ## Veredicto
@@ -31,7 +31,8 @@ del host son de **producción**.
   puertos por variable (M1, #9): consultaría la consola de producción. La prueba de humo la hace la CI (job `demo`);
   léela con `gh run view --log`.
 - Si levantas contenedores: `export COMPOSE_PROJECT_NAME=<agente>-<tema>` antes de cualquier `docker compose` (así
-  también lo heredan los scripts), un override fuera del repositorio con puertos del host libres, y al acabar
-  `docker compose down -v` de ese mismo proyecto.
+  también lo heredan los scripts), un override fuera del repositorio que **sustituya** los puertos del host
+  (`ports: !override ["18000:8000"]`; un override normal los suma y seguiría pidiendo el 8000), comprobado con
+  `docker compose config` antes del `up`, y al acabar `docker compose down -v` de ese mismo proyecto.
 - **Nada que no sea de tu proyecto**: ningún `prune` (system, image, builder, container, volume, network), ni
   `rm`/`rmi`/`volume rm` sobre lo de otros. Archivos temporales, en tu propia carpeta.

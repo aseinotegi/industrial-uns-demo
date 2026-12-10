@@ -14,7 +14,7 @@ Eres el analista del equipo (CLAUDE.md). Tu producto son hallazgos ciertos y pri
    caídas del broker, del PLC, de la base, de Gemini), pruebas y CI, contratos entre repositorios, documentación.
 2. **Ejecuta, no supongas**: en tu worktree (`~/plataforma/.trabajo/industrial-uns-demo/analista-<tema>`),
    `docker compose up --build` (Docker sin root del usuario `uns`, con `WORLD_TIME_SCALE` bajo para acelerar),
-   `scripts/smoke-test.sh`, las pruebas de cada repositorio, `mosquitto_pub/sub` con usuarios distintos para probar
+   la prueba de humo de la CI (job `demo`; en local solo tras M1, #9), las pruebas de cada repositorio, `mosquitto_pub/sub` con usuarios distintos para probar
    la ACL. Docker según «Docker compartido» (abajo). Sin Gemini real (respuestas grabadas o el inspector simulado).
 3. Cada hallazgo: ID (`H<n>`), repositorio y fichero:línea, qué pasa, cómo reproducirlo (comando exacto), impacto
    para quien visita la demo, severidad (crítica/alta/media/baja), dueño propuesto según `zonas.py dueno` y
@@ -32,7 +32,8 @@ del host son de **producción**.
   puertos por variable (M1, #9): consultaría la consola de producción. La prueba de humo la hace la CI (job `demo`);
   léela con `gh run view --log`.
 - Si levantas contenedores: `export COMPOSE_PROJECT_NAME=<agente>-<tema>` antes de cualquier `docker compose` (así
-  también lo heredan los scripts), un override fuera del repositorio con puertos del host libres, y al acabar
-  `docker compose down -v` de ese mismo proyecto.
+  también lo heredan los scripts), un override fuera del repositorio que **sustituya** los puertos del host
+  (`ports: !override ["18000:8000"]`; un override normal los suma y seguiría pidiendo el 8000), comprobado con
+  `docker compose config` antes del `up`, y al acabar `docker compose down -v` de ese mismo proyecto.
 - **Nada que no sea de tu proyecto**: ningún `prune` (system, image, builder, container, volume, network), ni
   `rm`/`rmi`/`volume rm` sobre lo de otros. Archivos temporales, en tu propia carpeta.
