@@ -363,3 +363,17 @@ def test_on_set_refuses_an_order_outside_the_whitelist(service):
     svc.on_set("t", request(candidate))
     assert bus.answer().value == "error"
     assert "r" not in [r.id for r in svc.engine.rules]
+
+
+def test_shipped_rule_texts_are_short():
+    # They are shown as they are in the console: a label, not a sentence from a leaflet.
+    for rule in load_rules(RULES_FILE):
+        assert 0 < len(rule.description) <= 40, rule.description
+
+
+def test_shipped_extinguisher_rules_only_warn():
+    # The console paints "mode: notify" as a warning and "mode: act" as an alarm.
+    by_id = {r.id: r for r in load_rules(RULES_FILE)}
+    for rule_id in ("extintor-ext-12", "extintor-ext-14"):
+        assert by_id[rule_id].mode == "notify" and not by_id[rule_id].on_trigger
+    assert by_id["sobrepresion-linea-104"].mode == "act"
