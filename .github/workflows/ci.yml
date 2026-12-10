@@ -52,18 +52,18 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Fuera de un dispatch, `main`: lo mismo que compone producción.
-      PASARELA_REF: ${{ inputs.pasarela_ref || 'planta/screaming-architecture' }}
-      INSPECTOR_REF: ${{ inputs.inspector_ref || 'vision/dominios' }}
-      CONSOLA_REF: ${{ inputs.consola_ref || 'consola/reorg' }}
+      PASARELA_REF: ${{ inputs.pasarela_ref || 'main' }}
+      INSPECTOR_REF: ${{ inputs.inspector_ref || 'main' }}
+      CONSOLA_REF: ${{ inputs.consola_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
       # El script sale de este workflow, no de demo_ref: así sirve también para
       # ramas de la demo que aún no lo tienen.
       - run: cp .github/scripts/satelites-desde-ramas.sh "$RUNNER_TEMP/"
-      - if: true
+      - if: inputs.demo_ref != ''
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.demo_ref || 'planta/screaming-architecture' }}
+          ref: ${{ inputs.demo_ref }}
       - name: Satélites desde sus ramas (override de Compose)
         shell: bash
         run: '"$RUNNER_TEMP/satelites-desde-ramas.sh" "$RUNNER_TEMP/satelites.yml"'
