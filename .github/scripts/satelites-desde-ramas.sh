@@ -2,6 +2,9 @@
 # Escribe un override de Compose que construye los tres satélites desde las
 # referencias PASARELA_REF, INSPECTOR_REF y CONSOLA_REF (por defecto, main) y lo
 # activa con COMPOSE_FILE para los pasos siguientes del job (GITHUB_ENV).
+# Cada rama se resuelve a su commit una sola vez y el override usa ese commit,
+# no el nombre: si la rama avanza o se borra a mitad de run (p. ej. al fusionar
+# su PR), el run construye lo mismo que anotó (REV-2026-12-10/R5).
 # Comprueba que cada referencia existe y deja en el resumen del job qué commit
 # de cada repositorio se ha probado. Sustituye solo `build:`; el resto del
 # servicio (usuarios, ACL, límites, redes) es el de docker-compose.yml.
@@ -42,7 +45,7 @@ for var in PASARELA_REF INSPECTOR_REF CONSOLA_REF; do
       exit 1
     fi
   fi
-  printf -v "$var" '%s' "$ref"
+  printf -v "$var" '%s' "$sha"
   echo "| ${repo[$var]} | \`$ref\` | \`${sha:0:12}\` |" >> "$resumen"
 done
 

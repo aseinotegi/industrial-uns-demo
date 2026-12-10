@@ -21,6 +21,11 @@ on:
         description: "Rama o commit de plant-console"
         default: main
 
+# Solo lectura del repositorio: ningún job publica nada, y el dispatch construye
+# código de ramas ajenas a main (REV-2026-12-10/R5).
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,6 +34,10 @@ jobs:
         python: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # En un dispatch, la rama de la demo pedida; si no, la del evento.
+          ref: ${{ inputs.demo_ref }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -43,6 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # En un dispatch, la rama de la demo pedida; si no, la del evento.
+          ref: ${{ inputs.demo_ref }}
+          persist-credentials: false
       - run: docker compose version
       - run: python3 .github/scripts/comprobar-compose.py
 
@@ -57,6 +70,8 @@ jobs:
       CONSOLA_REF: ${{ inputs.consola_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # El script sale de este workflow, no de demo_ref: así sirve también para
       # ramas de la demo que aún no lo tienen.
       - run: cp .github/scripts/satelites-desde-ramas.sh "$RUNNER_TEMP/"
@@ -64,6 +79,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.demo_ref }}
+          persist-credentials: false
       - name: Satélites desde sus ramas (override de Compose)
         shell: bash
         run: '"$RUNNER_TEMP/satelites-desde-ramas.sh" "$RUNNER_TEMP/satelites.yml"'
@@ -78,6 +94,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # En un dispatch, la rama de la demo pedida; si no, la del evento.
+          ref: ${{ inputs.demo_ref }}
+          persist-credentials: false
       - run: ./.github/scripts/humo-en-rojo.sh
       - if: always()
         run: docker compose -f docker-compose.yml -f .github/ci/consola-caida.yml down -v
