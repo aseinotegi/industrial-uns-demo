@@ -57,7 +57,7 @@ PLC_ALARM_BAR = 6.0  # the PLC's own high-pressure bit
 def default_dataset() -> Path:
     if os.environ.get("DATASET_DIR"):
         return Path(os.environ["DATASET_DIR"])
-    return Path(__file__).resolve().parents[2] / "dataset"
+    return Path(__file__).resolve().parents[3] / "dataset"
 
 
 # -- the line ------------------------------------------------------------------
@@ -484,8 +484,8 @@ def make_handler(line: Line, camera: Camera, plant: dict | None = None) -> type[
 
 
 def main(argv: list[str] | None = None) -> int:
-    from .bus import setup_logging, stop_on_signal
-    from .plant import load_plant
+    from ..compartido.mqtt import setup_logging, stop_on_signal
+    from ..planta import load_plant
 
     parser = argparse.ArgumentParser(
         prog="uns-world", description="Simulated plant: line 104, tank, pump, PLC and the round's photos"

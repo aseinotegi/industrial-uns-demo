@@ -1,9 +1,9 @@
 import pytest
 
-from uns_demo import uns
-from uns_demo.plant import load_plant
-from uns_demo.robot import Robot
-from uns_demo.uns import Message
+from uns_demo.compartido import uns
+from uns_demo.compartido.uns import Message
+from uns_demo.planta import load_plant
+from uns_demo.robot.robot import Robot
 
 ROUND = ["PIV-801", "EXT-14", "PI-104", "PI-201", "PI-402", "PI-610", "EXT-12"]  # photo stops in order
 

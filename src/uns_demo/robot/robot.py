@@ -31,9 +31,9 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol
 
-from . import uns
-from .plant import Plant, Stop, load_plant
-from .uns import Message
+from ..compartido import uns
+from ..compartido.uns import Message
+from ..planta import Plant, Stop, load_plant
 
 log = logging.getLogger("robot")
 
@@ -305,7 +305,7 @@ class Robot:
 
 
 def main() -> int:
-    from .bus import Bus, setup_logging, stop_on_signal
+    from ..compartido.mqtt import Bus, setup_logging, stop_on_signal
 
     setup_logging()
     bus = Bus("robot-01")
