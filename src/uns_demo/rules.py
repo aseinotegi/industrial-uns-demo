@@ -34,6 +34,7 @@ file is also watched, so editing it by hand works too.
 from __future__ import annotations
 
 import logging
+import math
 import operator
 import threading
 import time
@@ -51,6 +52,24 @@ log = logging.getLogger("rules")
 
 class RuleError(ValueError):
     pass
+
+
+def _number(value: object, what: str, where: str) -> float:
+    """A finite number or a RuleError: a bool, text, null, NaN or infinity never compares."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise RuleError(f"{where}: {what} must be a number, not {value!r}")
+    if not math.isfinite(value):
+        raise RuleError(f"{where}: {what} must be a finite number, not {value!r}")
+    return float(value)
+
+
+def _topic(value: object, where: str) -> str:
+    """A concrete topic: text, not empty, no MQTT wildcards (those would match more than asked)."""
+    if not isinstance(value, str) or not value.strip():
+        raise RuleError(f"{where}: 'topic' must be a non-empty text")
+    if "+" in value or "#" in value:
+        raise RuleError(f"{where}: topic {value!r} cannot contain the wildcards + or #")
+    return value
 
 
 COMPARISONS = ("above", "below", "equals", "not_equals")
@@ -92,15 +111,18 @@ class Condition:
             raise RuleError(f"{where}: unknown keys {sorted(unknown)}")
         compare = limits[0]
         threshold = raw[compare]
+        topic = _topic(raw["topic"], where)
         if compare in ("above", "below"):
-            threshold = float(threshold)
-        return cls(
-            topic=str(raw["topic"]),
-            threshold=threshold,
-            compare=compare,
-            max_age_s=float(raw["max_age_s"]) if "max_age_s" in raw else None,
-            quality=raw.get("quality"),
-        )
+            threshold = _number(threshold, f"'{compare}'", where)
+        max_age_s = None
+        if "max_age_s" in raw:
+            max_age_s = _number(raw["max_age_s"], "'max_age_s'", where)
+            if max_age_s < 0:
+                raise RuleError(f"{where}: 'max_age_s' cannot be negative")
+        quality = raw.get("quality")
+        if quality is not None and not isinstance(quality, str):
+            raise RuleError(f"{where}: 'quality' must be text")
+        return cls(topic=topic, threshold=threshold, compare=compare, max_age_s=max_age_s, quality=quality)
 
 
 @dataclass(frozen=True)
@@ -157,6 +179,9 @@ def parse_rules(raw: object, allowed_orders: frozenset[Order] | None = None) -> 
         mode = item.get("mode", "notify")
         if mode not in ("notify", "act"):
             raise RuleError(f"{where}: mode must be 'notify' or 'act'")
+        for key in ("when", "clear_when", "on_trigger"):
+            if item.get(key) is not None and not isinstance(item[key], list):
+                raise RuleError(f"{where}: '{key}' must be a list")
         when = [Condition.parse(c, where) for c in item.get("when") or []]
         clear_when = [Condition.parse(c, where) for c in item.get("clear_when") or []]
         if not when or not clear_when:
@@ -165,6 +190,7 @@ def parse_rules(raw: object, allowed_orders: frozenset[Order] | None = None) -> 
         for action in item.get("on_trigger") or []:
             if not isinstance(action, dict) or {"topic", "value"} - action.keys():
                 raise RuleError(f"{where}: each action needs 'topic' and 'value'")
+            _topic(action["topic"], where)
             order = (str(action["topic"]), str(action["value"]))
             if allowed_orders is not None and order not in allowed_orders:
                 raise RuleError(f"{where}: order {order[1]!r} to {order[0]} is not in the allowed list")
@@ -270,6 +296,71 @@ class RuleEngine:
         return f"{uns.RULES}/{rule.id}", Message(state, extra=extra), True
 
 
+class RulesService:
+    """The MQTT side of the engine: announces the rules and takes new ones from the console.
+    It only needs a bus with ``publish`` and ``clear``, so it is tested with a fake one."""
+
+    def __init__(self, bus, engine: RuleEngine, path: Path, allowed: frozenset[Order] | None) -> None:
+        self.bus = bus
+        self.engine = engine
+        self.path = path
+        self.allowed = allowed
+        self.lock = threading.Lock()
+        self.state_topic = f"{uns.SERVICES}/rules/config"
+        self.raw_rules: list[dict] = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+        self.seen = [path.stat().st_mtime]
+
+    def announce(self, state: str, detail: str, request: object = None) -> None:
+        extra = {
+            "detail": detail,
+            "rules": self.raw_rules,
+            "orders": [{"topic": t, "value": v} for t, v in sorted(self.allowed or ())],
+        }
+        if request is not None:
+            extra["request"] = request
+        self.bus.publish(self.state_topic, Message(state, extra=extra), True)
+
+    def publish_states(self, before: set[str]) -> None:
+        """Every rule's state, and removed rules out of the UNS."""
+        with self.lock:
+            outputs = self.engine.states()
+            now = {r.id for r in self.engine.rules}
+        for out_topic, out_message, retain in outputs:
+            self.bus.publish(out_topic, out_message, retain=retain)
+        for gone in before - now:
+            self.bus.clear(f"{uns.RULES}/{gone}")
+
+    def on_set(self, topic: str, message: Message) -> None:
+        """New rules from the console: validate, save, run, answer. Never a half state,
+        and always an answer: whatever is wrong with the request, the console hears why."""
+        request = message.extra.get("request")
+        candidate = message.extra.get("rules")
+        try:
+            rules = parse_rules({"rules": candidate}, self.allowed)
+        except RuleError as exc:
+            log.warning("rules from %s refused: %s", message.source, exc)
+            self.announce("error", str(exc), request)
+            return
+        except Exception as exc:  # a malformed request must not leave the console waiting
+            log.exception("rules from %s could not be checked", message.source)
+            self.announce("error", f"invalid rules: {exc}", request)
+            return
+        try:
+            with self.lock:
+                before = {r.id for r in self.engine.rules}
+                self.path.write_text(dump_rules(candidate), encoding="utf-8")
+                self.seen[0] = self.path.stat().st_mtime
+                self.engine.replace(rules)
+                self.raw_rules = candidate
+        except Exception as exc:
+            log.exception("rules from %s could not be saved", message.source)
+            self.announce("error", f"could not save the rules: {exc}", request)
+            return
+        log.info("rules from %s applied: %d rules", message.source, len(rules))
+        self.announce("recargadas", f"{len(rules)} reglas", request)
+        self.publish_states(before)
+
+
 def main() -> int:
     import os
     import shutil
@@ -286,9 +377,13 @@ def main() -> int:
     allowed = parse_orders(os.environ["RULES_ORDERS"]) if os.environ.get("RULES_ORDERS") else DEFAULT_ORDERS
     engine = RuleEngine(load_rules(path, allowed))
     bus = Bus("rules")
-    lock = threading.Lock()
-    state_topic = f"{uns.SERVICES}/rules/config"
-    raw_rules: list[dict] = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    service = RulesService(bus, engine, path, allowed)
+    engine = service.engine
+    lock = service.lock
+    announce = service.announce
+    publish_states = service.publish_states
+    seen = service.seen
+    state_topic = service.state_topic
 
     def on_value(topic: str, message: Message) -> None:
         with lock:
@@ -298,53 +393,10 @@ def main() -> int:
         for out_topic, out_message, retain in outputs:
             bus.publish(out_topic, out_message, retain=retain)
 
-    def announce(state: str, detail: str, request: object = None) -> None:
-        extra = {
-            "detail": detail,
-            "rules": raw_rules,
-            "orders": [{"topic": t, "value": v} for t, v in sorted(allowed)],
-        }
-        if request is not None:
-            extra["request"] = request
-        bus.publish(state_topic, Message(state, extra=extra), True)
-
-    seen = [path.stat().st_mtime]
-
-    def publish_states(before: set[str]) -> None:
-        """Every rule's state, and removed rules out of the UNS."""
-        with lock:
-            outputs = engine.states()
-            now = {r.id for r in engine.rules}
-        for out_topic, out_message, retain in outputs:
-            bus.publish(out_topic, out_message, retain=retain)
-        for gone in before - now:
-            bus.clear(f"{uns.RULES}/{gone}")
-
-    def on_set(topic: str, message: Message) -> None:
-        """New rules from the console: validate, save, run, answer. Never a half state."""
-        nonlocal raw_rules
-        request = message.extra.get("request")
-        candidate = message.extra.get("rules")
-        try:
-            rules = parse_rules({"rules": candidate}, allowed)
-        except RuleError as exc:
-            log.warning("rules from %s refused: %s", message.source, exc)
-            announce("error", str(exc), request)
-            return
-        with lock:
-            before = {r.id for r in engine.rules}
-            path.write_text(dump_rules(candidate), encoding="utf-8")
-            seen[0] = path.stat().st_mtime
-            engine.replace(rules)
-            raw_rules = candidate
-        log.info("rules from %s applied: %d rules", message.source, len(rules))
-        announce("recargadas", f"{len(rules)} reglas", request)
-        publish_states(before)
-
     # Everything under the site, filtered by the engine: new rules can watch new topics
     # without resubscribing. A retained value may be hours old: live values only.
     bus.subscribe(f"{uns.SITE}/#", on_value, retained=False)
-    bus.subscribe(f"{state_topic}/set", on_set, retained=False)
+    bus.subscribe(f"{state_topic}/set", service.on_set, retained=False)
     stop = stop_on_signal()
     bus.start()
     log.info("%d rules loaded, watching %d topics", len(engine.rules), len(engine.topics))
@@ -371,7 +423,7 @@ def main() -> int:
         with lock:
             before = {r.id for r in engine.rules}
             engine.replace(rules)
-            raw_rules = yaml.safe_load(text)["rules"]
+            service.raw_rules = yaml.safe_load(text)["rules"]
         log.info("rules reloaded: %d rules, %d topics", len(rules), len(engine.topics))
         announce("recargadas", f"{len(rules)} reglas")
         publish_states(before)
