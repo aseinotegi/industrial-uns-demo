@@ -60,7 +60,7 @@ Las rutas se resuelven con sus enlaces: escribir en `~/plataforma/.claude` es es
 
 Únicos escritores de los documentos compartidos: el **maestro** escribe los `CHANGELOG.md`, `docs/diario.md`,
 `docs/decisiones.md` y AGENTS.md (este solo con decisión del director); el **revisor**, `docs/calidad/`; el
-**analista**, `docs/analisis/`.
+**analista**, `docs/analisis/`; el **diseno**, `docs/diseno/`.
 
 ## Contratos entre repositorios
 
