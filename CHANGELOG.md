@@ -2,6 +2,14 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.2 — 10/12/2026
+
+### Arreglado
+- En reposo, la foto del manómetro PI-104 y el PLC ya coinciden. La planta simulada descansaba a 4,2 bar y la única foto real del PI-104 por debajo de la alarma marca 5,3 bar, así que la consola decía «No coinciden». Ahora la presión normal simulada es 5,3 bar. El pico de 8 bar, el ciclo de 6 minutos y el rearme por debajo de 5,5 bar siguen igual.
+- Las reglas tienen nombres cortos, que son los que se ven en la consola: «Sobrepresión en la línea 104», «Nivel alto en T-101», «EXT-12 fuera de su soporte» y «EXT-14 fuera de su soporte».
+- Una prueba fija que los extintores solo avisan y no dan órdenes.
+(#33, PR #35)
+
 ## 1.1.1 — 10/12/2026
 
 ### Arreglos
