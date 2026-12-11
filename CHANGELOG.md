@@ -2,6 +2,13 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.4 — 11/12/2026
+
+### Arreglado
+- Cuando la planta simulada vuelve a abrir la XV-104, la consola y Grafana lo ven en un par de segundos. Antes nadie lo publicaba hasta que el robot volvía a pasar por la válvula, así que la siguiente sobrepresión empezaba con la válvula «cerrada» en pantalla. Ahora el robot pregunta por la válvula cada 2 s y publica solo si cambia. El topic, la carga y quien publica siguen igual.
+- Si el simulador tarda en contestar, la consulta se rinde en 1 s y el robot sigue moviéndose.
+(#55, PR #57)
+
 ## 1.1.3 — 11/12/2026
 
 ### Arreglado
