@@ -2,6 +2,25 @@
 
 Lo escribe el maestro: qué se hizo, qué se decidió y por qué, y qué sigue. Lo más reciente arriba.
 
+## 11/12/2026 (mañana) — Segundo post de LinkedIn y arreglos para la foto
+
+- El agente de marketing escribió tres borradores (#51). El director pidió menos proceso y más idea: los datos
+  desperdigados, el Unified Namespace y sobre todo su explotación, «computer vision» en vez de «IA», sin decir que el
+  PLC nunca se escribe y sin GitHub. Texto final en #53. **El director lo publicó él mismo**.
+- La captura de Grafana enseñó dos fallos que se arreglaron antes de publicar: la franja de XV-104 no llegaba a
+  «ahora» y contradecía al recuadro (demo 1.1.3, #54) y nadie publicaba la reapertura de la válvula hasta la
+  siguiente ronda del robot (demo 1.1.4, #57; el revisor bloqueó una vez por una prueba que no detectaba nada y por
+  un timeout largo).
+- Vista previa del enlace: título, descripción e imagen (consola 1.3.0, #17; bloqueado una vez por no validar
+  `PUBLIC_URL`) y, como LinkedIn no deja imagen y enlace a la vez, la imagen pasa a ser la captura de Grafana
+  (consola 1.3.1, #19, con nombre nuevo para saltar cachés).
+- Desplegado por el director. Comprobado en la pública solo con GET: Grafana coherente, la válvula vuelve a
+  «abierta» tras el ciclo y la vista previa sirve la imagen nueva.
+- El director pausa el proyecto. Queda para más adelante: cerrar R7 en `docs/calidad/` con la comprobación en
+  producción, R8 (llamadas lentas del robot al mundo), R4 (prueba de que la pasarela no escribe en el PLC), R6
+  (huecos de la prueba de arquitectura), deudas de E/S (#38, gateway#3, inspector#6), la clave de Gemini del
+  equipo para regrabar respuestas, y la cola antigua (S3, S5, S6, F3, H4, M3, protección de rama).
+
 ## 11/12/2026 — Alta del agente de marketing
 
 - El director pide un agente de marketing: estudia andersein.com y la demo y escribe un segundo post de LinkedIn
