@@ -57,8 +57,8 @@ class HttpWorld:
         with urllib.request.urlopen(f"{self._url}/camera/{poi.lower()}", timeout=5) as response:
             return f"{self._photos_url}/fotos/{json.load(response)['photo']}"
 
-    def valve_closed(self) -> bool:
-        with urllib.request.urlopen(f"{self._url}/valves/xv-104", timeout=5) as response:
+    def valve_closed(self, timeout: float = 5.0) -> bool:
+        with urllib.request.urlopen(f"{self._url}/valves/xv-104", timeout=timeout) as response:
             return bool(json.load(response)["closed"])
 
     def close_valve(self) -> None:
@@ -103,6 +103,8 @@ def serve_photos(world_url: str, plant: Plant, port: int) -> ThreadingHTTPServer
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
+
+WATCH_TIMEOUT_S = 1.0  # longest the robot waits to look at the valve between stops
 
 Publish = Callable[[str, Message, bool], None]
 
@@ -222,7 +224,12 @@ class Robot:
         if self._since_watch < self._valve_watch_s:
             return
         self._since_watch = 0.0
-        state = "cerrada" if self._world.valve_closed() else "abierta"
+        try:
+            closed = self._world.valve_closed(timeout=WATCH_TIMEOUT_S)  # short: it must not stall the round
+        except OSError as exc:  # also timeouts: try again at the next period
+            log.warning("cannot look at XV-104: %s", exc)
+            return
+        state = "cerrada" if closed else "abierta"
         if state != self._valve_reported:
             self._report_valve()
 
