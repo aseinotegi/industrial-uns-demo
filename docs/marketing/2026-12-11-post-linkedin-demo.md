@@ -1,7 +1,38 @@
-# Post de LinkedIn sobre la demo pública (borrador, 11/12/2026)
+# Post de LinkedIn sobre la demo pública (11/12/2026)
 
-Segundo post de Ander, después del de andersein.com. Esto es un borrador: lo revisa y lo publica él. Aquí no se
-publica nada.
+Segundo post de Ander, después del de andersein.com. Lo publica él; aquí no se publica nada. Arriba está la versión
+que eligió. Debajo quedan el estudio y los borradores de partida, que ya no se usan.
+
+## Versión final (elegida por el director el 11/12/2026)
+
+```text
+Conectar un PLC es fácil. Lo difícil viene después: que el dato del PLC, el del robot y el de una cámara acaben en el mismo sitio, ordenados, y que cada sistema solo toque lo que le corresponde.
+
+En casi todas las plantas que he conocido los datos ya existen, pero cada uno vive en un sitio distinto. El PLC por un lado, el robot por otro, la cámara en su propio PC y el histórico en un Excel.
+
+Para enseñar cómo lo resolvería he montado una demo. Leo datos de un PLC, y si hiciera falta también podría escribir en él. Hablo con un robot y saco la lectura de un manómetro con computer vision. Todo llega a un Unified Namespace, ordenado por planta, línea y equipo.
+
+Aun así, tener los datos ordenados no aporta nada por sí solo. El valor llega cuando se explotan.
+
+Por eso todo lo que pasa por el Unified Namespace se guarda en un histórico y se ve en Grafana: la presión, el caudal, la corriente del motor, cuándo saltó una alarma, qué leyó la cámara y qué hizo el robot. Y encima van las reglas. Si la cámara y el PLC ven a la vez una sobrepresión, el robot va a cerrar la válvula.
+
+La planta es simulada. La arquitectura es la que montaría en una real.
+
+👉 https://demo.andersein.com/
+
+PD. Si pulsáis el botón de sobrepresión, que sepáis que la planta es la misma para todos :)
+```
+
+**Imagen elegida**: captura del Grafana público durante una sobrepresión, con la presión del PLC y la de la cámara,
+la alarma, la válvula y los eventos del UNS. Hay que repetirla cuando se arregle #52.
+
+**Por qué cambió respecto a los borradores**: el director quería menos proceso y más idea. Los borradores contaban
+la historia paso a paso; la versión final habla de los datos desperdigados por la planta, del Unified Namespace y,
+sobre todo, de explotar los datos. Además:
+
+- «computer vision» en lugar de «IA»;
+- no se dice que el PLC nunca se escribe, porque se puede escribir si hace falta;
+- no se menciona GitHub.
 
 ## 1. Estudio breve
 
@@ -79,13 +110,15 @@ grabadas. Lo que lee la IA en directo es la foto del visitante. Los borradores e
   [github.com/aseinotegi](https://github.com/aseinotegi) (`industrial-uns-demo`, `plc-mqtt-gateway`,
   `poi-vision-inspector`, `plant-console`, licencia MIT).
 
-## 2. Tres versiones
+## 2. Tres versiones (borradores descartados)
+
+> **Descartados.** El director eligió la versión final de arriba. Estos borradores se guardan como referencia.
 
 Las tres en castellano de España, con un emoji (👉) y sin hashtags. No recomiendo hashtags: el primer post no los
 llevaba y el post funciona por la red de Ander, no por búsqueda. Si los quiere, como mucho dos al final:
 `#UnifiedNamespace` y `#IIoT`, que son los temas por los que le pueden encontrar.
 
-### Versión A, media (recomendada)
+### Versión A, media (descartada; era la recomendada)
 
 Sigue el orden del primer post (qué he hecho, por qué, qué hay, modestia, enlace, PD) sin copiar frases. Cuenta la
 historia una vez, dice claro qué es simulado y da dos cosas que hacer.
@@ -108,7 +141,7 @@ Es un caso sencillo, pero me sirve para enseñar cómo encajan las piezas. Lo se
 PD. La planta es la misma para todos. Si alguien pulsa el botón, la sobrepresión nos toca a todos :)
 ```
 
-### Versión B, corta
+### Versión B, corta (descartada)
 
 Para quien solo lee tres líneas en el móvil. Lo mínimo: es la continuación, qué pasa, qué puedes hacer.
 
@@ -124,7 +157,7 @@ La planta y el robot son simulados. El MQTT, las reglas y la consola son reales.
 PD. Si el botón no os deja, es que alguien ha provocado la sobrepresión antes que vosotros :)
 ```
 
-### Versión C, con otro gancho (las dos lecturas)
+### Versión C, con otro gancho (las dos lecturas) (descartada)
 
 Empieza por la decisión de diseño que más le interesa a un ingeniero de planta: el robot no actúa por un solo dato.
 Es la regla de la demo (README, «Dos fuentes antes de actuar») y la idea del paso 06 de la web.
@@ -145,7 +178,9 @@ Todo el código está en GitHub, por si alguien quiere arrancarlo en su portáti
 PD. Si le subís la foto del manómetro de la caldera de casa, contadme qué tal la lee :)
 ```
 
-## 3. Imagen o vídeo para cada versión
+## 3. Imagen o vídeo para cada versión (descartado)
+
+> **Descartado** junto con los borradores. La imagen elegida es la captura de Grafana de la versión final.
 
 Capturas hechas el 11/12/2026 con Playwright (Chromium, `deviceScaleFactor` 2) sobre la demo pública, sin pulsar
 el botón: la sobrepresión llegó sola. Están fuera del repositorio, en la carpeta de trabajo del agente
