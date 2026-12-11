@@ -103,6 +103,9 @@
     ],
     "diseno": [
       "industrial-uns-demo/docs/diseno/**"
+    ],
+    "marketing": [
+      "industrial-uns-demo/docs/marketing/**"
     ]
   }
 }
