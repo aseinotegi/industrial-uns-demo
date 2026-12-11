@@ -2,6 +2,15 @@
 
 Lo escribe el maestro: qué se hizo, qué se decidió y por qué, y qué sigue. Lo más reciente arriba.
 
+## 11/12/2026 — Alta del agente de marketing
+
+- El director pide un agente de marketing: estudia andersein.com y la demo y escribe un segundo post de LinkedIn
+  que siga al primero, con su voz, para dar a conocer la demo.
+- Alta en #50 con su zona (`docs/marketing/`) y su prueba. Solo propone borradores: no publica ni escribe a nadie,
+  eso lo hace el director. A la demo pública solo entra a mirar (GET), sin subir fotos ni gastar cupo de Gemini.
+- El revisor lo aprueba. Nota: usa Playwright por Bash, que el hook no ve; sus PR se revisan con
+  `zonas.py comprobar marketing`, como los del resto.
+
 ## 10/12/2026 (noche) — Rediseño de la consola y reorganización por dominio
 
 **Despliegue verificado.** El director desplegó los arreglos de la tarde como `as`. Comprobado desde fuera: sin
