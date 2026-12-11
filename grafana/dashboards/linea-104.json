@@ -281,7 +281,8 @@
           ]
         },
         "overrides": []
-      }
+      },
+      "description": "Estado de la válvula manual según la última pasada del robot."
     },
     {
       "id": 4,
@@ -307,7 +308,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"Regla sobrepresión\" FROM events WHERE topic = 'planta1/reglas/sobrepresion-linea-104' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT time, value AS \"Regla sobrepresión\" FROM ((SELECT $__timeFrom()::timestamptz AS time, value FROM events WHERE topic = 'planta1/reglas/sobrepresion-linea-104' AND events.time < $__timeFrom() ORDER BY events.time DESC LIMIT 1) UNION ALL (SELECT time, value FROM events WHERE topic = 'planta1/reglas/sobrepresion-linea-104' AND $__timeFilter(time)) UNION ALL (SELECT $__timeTo()::timestamptz, value FROM events WHERE topic = 'planta1/reglas/sobrepresion-linea-104' AND events.time <= $__timeTo() ORDER BY events.time DESC LIMIT 1)) AS estados ORDER BY time"
         },
         {
           "refId": "B",
@@ -318,12 +319,12 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"XV-104\" FROM events WHERE topic = 'planta1/exterior/xv-104/estado' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT time, value AS \"XV-104\" FROM ((SELECT $__timeFrom()::timestamptz AS time, value FROM events WHERE topic = 'planta1/exterior/xv-104/estado' AND events.time < $__timeFrom() ORDER BY events.time DESC LIMIT 1) UNION ALL (SELECT time, value FROM events WHERE topic = 'planta1/exterior/xv-104/estado' AND $__timeFilter(time)) UNION ALL (SELECT $__timeTo()::timestamptz, value FROM events WHERE topic = 'planta1/exterior/xv-104/estado' AND events.time <= $__timeTo() ORDER BY events.time DESC LIMIT 1)) AS estados ORDER BY time"
         }
       ],
       "options": {
         "mergeValues": true,
-        "showValue": "auto",
+        "showValue": "never",
         "rowHeight": 0.8
       },
       "fieldConfig": {
@@ -353,19 +354,20 @@
                   "color": "#1B2A42"
                 },
                 "cerrada": {
-                  "text": "cerrada",
+                  "text": "Cerrada por el robot",
                   "color": "#22D3EE"
                 },
                 "abierta": {
-                  "text": "abierta",
-                  "color": "#1B2A42"
+                  "text": "Abierta",
+                  "color": "#5B6B85"
                 }
               }
             }
           ]
         },
         "overrides": []
-      }
+      },
+      "description": "XV-104 es una válvula manual: su estado es el que vio o dejó el robot en su última pasada (el mismo que el recuadro XV-104)."
     },
     {
       "id": 5,

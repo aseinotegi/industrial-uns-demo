@@ -2,6 +2,13 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.3 — 11/12/2026
+
+### Arreglado
+- En Grafana, la franja «Alarma y válvula» ya dice lo mismo que el recuadro XV-104. Antes la franja se cortaba en el último evento y no llegaba a «ahora», y «abierta» tenía el color del fondo, así que parecía que la válvula seguía cerrada cuando el recuadro decía «Abierta». Ahora cada fila empieza con el estado de antes de la ventana y acaba en el actual, «Abierta» tiene su color y no se escribe texto dentro de las barras (ya no sale «ALAnormal»). Grafana sigue siendo de solo lectura.
+- La prueba de humo comprueba que la franja cubre toda la ventana y acaba en lo mismo que el recuadro.
+(#52, PR #54)
+
 ## 1.1.2 — 10/12/2026
 
 ### Arreglado
