@@ -61,6 +61,45 @@ photos_inspected() {  # at least the gauge the rule cross-checks, PI-104
     && at_least "$(count "SELECT count(*) FROM events WHERE topic LIKE 'planta1/exterior/pi-104/%inspeccion'")" 1
 }
 grafana_dashboard() { curl -fsS "$grafana/api/dashboards/uid/linea-104" > /dev/null; }
+# The «Alarma y válvula» strip and the «XV-104» box must tell the same story: each row of
+# the strip covers the whole window (the state before it included, the last one carried
+# up to «now»), its XV-104 row ends on what the box shows, and no label is written inside
+# the bars (short ones overlapped: «ALAnormal»). It runs the dashboard's own SQL through
+# Grafana, as a viewer, over a window that starts just after the valve was closed.
+grafana_valve_consistent() {
+  local closed_ms
+  closed_ms=$(sql "SELECT (extract(epoch FROM min(time)) * 1000)::bigint FROM events
+                   WHERE topic = 'planta1/exterior/xv-104/estado' AND value = 'cerrada'")
+  [ -n "$closed_ms" ] || return 1
+  curl -fsS "$grafana/api/dashboards/uid/linea-104" | GRAFANA="$grafana" FROM_MS=$((closed_ms + 1000)) python3 -c '
+import json, os, sys, time, urllib.request
+panels = {p["title"]: p for p in json.load(sys.stdin)["dashboard"]["panels"]}
+strip, box = panels["Alarma y válvula"], panels["XV-104"]
+assert strip["options"].get("showValue") == "never", "labels drawn inside the bars of the strip"
+start, end = int(os.environ["FROM_MS"]), int(time.time() * 1000)
+
+def query(target):
+    body = {"from": str(start), "to": str(end), "queries": [dict(target, refId="A", format="table")]}
+    request = urllib.request.Request(os.environ["GRAFANA"] + "/api/ds/query", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        frame = json.load(response)["results"]["A"]["frames"][0]
+    names = [f["name"] for f in frame["schema"]["fields"]]
+    return dict(zip(names, frame["data"]["values"]))
+
+shown = query(box["targets"][0])["value"][-1]
+for target in strip["targets"]:
+    columns = query(target)
+    times = columns.pop("time")
+    (name, values), = columns.items()
+    print("  %-18s %s → %s, from %+.0f s to %+.0f s of the window" % (name, values[0], values[-1],
+          (times[0] - start) / 1000, (times[-1] - end) / 1000))
+    assert abs(times[0] - start) < 1000 and abs(times[-1] - end) < 1000, name + " does not cover the window"
+    if name == "XV-104":  # the window opens a second after the robot closed it
+        assert values[0] == "cerrada", "the strip starts on %s, the valve was closed" % values[0]
+        assert values[-1] == shown, "the strip ends on %s, the box says %s" % (values[-1], shown)
+'
+}
 console_sees_robot() { curl -fsS "$console/api/uns" | grep -q '"planta1/robots/robot-01/posicion"'; }
 console_web_app() { curl -fsS "$console/" | grep -q '<div id="root">'; }
 console_map() { curl -fsS "$console/api/planta" | grep -q '"ruta"'; }
@@ -115,6 +154,7 @@ echo "✓ alarm confirmed, order sent, valve closed, alarm cleared"
 check "PLC values stored" plc_values_stored
 check "real photos inspected, PI-104 among them" photos_inspected
 check "Grafana dashboard provisioned" grafana_dashboard
+check "Grafana: the valve strip covers the window and ends where the XV-104 box does" grafana_valve_consistent
 check "console sees the robot moving" console_sees_robot
 check "console web app served" console_web_app
 check "console gets the map from the robot" console_map
