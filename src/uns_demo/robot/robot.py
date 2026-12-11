@@ -120,6 +120,7 @@ class Robot:
         drain_per_m: float = 0.05,  # % of battery per metre
         charge_rate: float = 3.0,  # % per second at the base
         charge_below: float = 60.0,  # % under which it stays at the base to charge
+        valve_watch_s: float = 2.0,  # how often it looks at the valve while it walks
     ) -> None:
         self._world = world
         self._plant = plant
@@ -129,6 +130,9 @@ class Robot:
         self._dwell_s = dwell_s
         self._action_s = action_s
         self._orders: queue.Queue[str] = queue.Queue()
+        self._valve_watch_s = valve_watch_s
+        self._since_watch = 0.0
+        self._valve_reported: str | None = None  # last position published to the UNS
 
         self.s = 0.0  # position along the route; the first point is the charging base
         self.state = "en-ruta"
@@ -158,6 +162,7 @@ class Robot:
 
     def tick(self, dt: float) -> None:
         self._take_orders()  # an order interrupts a stop or a charge
+        self._watch_valve(dt)
         if self.state == "cargando":
             self.battery = min(100.0, self.battery + self._charge_rate * dt)
             if self.battery < 95.0:
@@ -209,6 +214,17 @@ class Robot:
         self._direction = 1 if forward <= backward else -1
         self.state = "en-mision"
         self._report_mission("en-camino")
+
+    def _watch_valve(self, dt: float) -> None:
+        """Keep an eye on XV-104 between stops: when the operator reopens it, the UNS
+        says so within seconds instead of waiting for the next round."""
+        self._since_watch += dt
+        if self._since_watch < self._valve_watch_s:
+            return
+        self._since_watch = 0.0
+        state = "cerrada" if self._world.valve_closed() else "abierta"
+        if state != self._valve_reported:
+            self._report_valve()
 
     def _distance_to(self, stop: Stop) -> float:
         if self._direction > 0:
@@ -282,6 +298,7 @@ class Robot:
     def _report_valve(self) -> None:
         state = "cerrada" if self._world.valve_closed() else "abierta"
         self._publish(uns.XV_104_STATE, Message(state, source="robot-01"), True)
+        self._valve_reported = state
 
     def _report_mission(self, state: str) -> None:
         log.info("mission to XV-104: %s", state)

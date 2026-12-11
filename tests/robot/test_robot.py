@@ -118,7 +118,7 @@ def test_with_enough_battery_it_does_not_stop_at_the_base():
 
 def test_close_order_sends_it_to_the_valve_and_back_to_the_round():
     robot, world, sent = make(speed=4, dwell_s=1, action_s=2)
-    run(robot, 2)
+    run(robot, 3)  # long enough for the robot to have reported the valve open
     robot.on_order(uns.XV_104_ORDER, Message("cerrar"))
     robot.tick(0.2)
     assert robot.state == "en-mision"
@@ -167,3 +167,26 @@ def test_photo_numbers_keep_increasing():
     until(robot, lambda: len(photos(sent)) >= 3)
     numbers = [m.value for t, m, _ in sent if t == uns.ROBOT_PHOTO]
     assert numbers[:3] == ["IMG_0411", "IMG_0412", "IMG_0413"]
+
+
+def valve_states(sent):
+    return [m.value for t, m, _ in sent if t == uns.XV_104_STATE]
+
+
+def test_the_operator_reopening_the_valve_is_published_without_waiting_for_the_round():
+    robot, world, sent = make(speed=4, dwell_s=1, action_s=2)
+    run(robot, 2)
+    robot.on_order(uns.XV_104_ORDER, Message("cerrar"))
+    until(robot, lambda: world.closed and robot.state != "actuando")
+    assert valve_states(sent)[-1] == "cerrada"
+    world.closed = False  # the operator reopens it, nobody asks the robot
+    robot.state = "en-ruta"
+    before = len(valve_states(sent))
+    run(robot, 3)  # far less than a round
+    assert valve_states(sent)[before:] == ["abierta"]
+
+
+def test_the_valve_is_not_republished_while_it_does_not_change():
+    robot, _, sent = make(speed=4, dwell_s=1)
+    run(robot, 3)
+    assert valve_states(sent) == ["abierta"]
