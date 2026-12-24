@@ -8,7 +8,7 @@
   "timezone": "browser",
   "editable": false,
   "graphTooltip": 1,
-  "refresh": "5s",
+  "refresh": "10s",
   "schemaVersion": 39,
   "time": {
     "from": "now-10m",
@@ -59,7 +59,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"PT-104 · PLC\" FROM measurements WHERE topic = 'planta1/exterior/pt-104/presion' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"PT-104 · PLC\" FROM measurements WHERE topic = 'planta1/exterior/pt-104/presion' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         },
         {
           "refId": "B",
@@ -70,7 +70,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"PI-104 · visión\" FROM measurements WHERE topic = 'planta1/exterior/pi-104/presion' AND quality = 'good' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"PI-104 · visión\" FROM measurements WHERE topic = 'planta1/exterior/pi-104/presion' AND quality = 'good' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -442,7 +442,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"FT-104\" FROM measurements WHERE topic = 'planta1/exterior/ft-104/caudal' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"FT-104\" FROM measurements WHERE topic = 'planta1/exterior/ft-104/caudal' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -499,7 +499,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"LT-101\" FROM measurements WHERE topic = 'planta1/tanques/lt-101/nivel' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"LT-101\" FROM measurements WHERE topic = 'planta1/tanques/lt-101/nivel' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -557,7 +557,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"P-104\" FROM measurements WHERE topic = 'planta1/tanques/p-104/corriente' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"P-104\" FROM measurements WHERE topic = 'planta1/tanques/p-104/corriente' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -614,7 +614,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time, value AS \"TT-104\" FROM measurements WHERE topic = 'planta1/exterior/tt-104/temperatura' AND $__timeFilter(time) ORDER BY time"
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value) AS \"TT-104\" FROM measurements WHERE topic = 'planta1/exterior/tt-104/temperatura' AND $__timeFilter(time) GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -670,7 +670,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT DISTINCT ON (topic) time AS \"hora\", payload->>'poi' AS \"punto\", value AS \"lectura\", payload->>'quality' AS \"calidad\", payload->>'status_reason' AS \"motivo\" FROM events WHERE topic LIKE '%/inspeccion' ORDER BY topic, time DESC"
+          "rawSql": "SELECT DISTINCT ON (topic) time AS \"hora\", payload->>'poi' AS \"punto\", value AS \"lectura\", payload->>'quality' AS \"calidad\", payload->>'status_reason' AS \"motivo\" FROM events WHERE topic LIKE '%/inspeccion' AND time > now() - interval '1 day' ORDER BY topic, time DESC"
         }
       ],
       "fieldConfig": {

@@ -58,6 +58,9 @@ jobs:
           persist-credentials: false
       - run: docker compose version
       - run: python3 .github/scripts/comprobar-compose.py
+      # Grafana's dashboards: time series summarised by interval, never raw rows (#60, #63).
+      - run: python3 .github/scripts/comprobar-panel.py --autoprueba
+      - run: python3 .github/scripts/comprobar-panel.py
 
   demo:
     # The whole stack in Docker, PLC gateway included, checked end to end.

@@ -77,7 +77,7 @@ services:
     ports: !reset []
 
   grafana:
-    image: ${GRAFANA_IMAGE:-grafana/grafana:13.2.5}
+    image: ${GRAFANA_IMAGE:-grafana/grafana:13.2.9}
     ports: !reset []
     environment:
       GF_SERVER_ROOT_URL: ${GRAFANA_URL}
