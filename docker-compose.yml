@@ -16,7 +16,7 @@
 #   with a read-only filesystem.
 # * every container with a ceiling on memory, CPU and processes (mem_limit, cpus,
 #   pids_limit): a runaway service cannot take the whole machine. Together they stay
-#   under 2.5 GB and 2 cores; .github/scripts/comprobar-compose.py checks it in CI.
+#   under 3 GB and 2 cores; .github/scripts/comprobar-compose.py checks it in CI.
 # * only the console (8000) and Grafana (3000) are published; the broker only on
 #   localhost, for MQTT Explorer with the read-only user "explorer". Host ports can be
 #   moved with CONSOLE_PORT, GRAFANA_PORT and BROKER_PORT (e.g. where 8000 is taken);
@@ -225,12 +225,16 @@ services:
       POSTGRES_DB: uns
     networks: [datos]
 
+  # Grafana 13, measured on the Raspberry (#60, #63): at rest ~170 MB and, with ten viewers
+  # and the 24 h and 7 day windows, under 280 MB. 512 MB and no swap, so a runaway restarts
+  # at once instead of crawling on the SD card; GOMEMLIMIT makes Go collect before the cap.
   grafana:
     <<: *hardened
-    mem_limit: 384m
+    mem_limit: 512m
+    memswap_limit: 512m
     cpus: 0.25
     pids_limit: 128
-    image: grafana/grafana-oss:11.3.0
+    image: grafana/grafana:13.2.9
     depends_on: [timescaledb]
     ports: ["${GRAFANA_PORT:-3000}:3000"]
     environment:
@@ -242,6 +246,19 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/linea-104.json
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-demo-grafana}
+      GOMEMLIMIT: 320MiB
+      # Compressing the ~12 MB of JavaScript on every page load cost +267 MB; Cloudflare
+      # compresses for the visitor anyway.
+      GF_SERVER_ENABLE_GZIP: "false"
+      # Only PostgreSQL is used: no plugins downloaded at start, none of the 12 bundled
+      # data sources started (each one is its own process).
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGINS_DISABLE_PLUGINS: "\
+        grafana-pyroscope-datasource,loki,zipkin,stackdriver,tempo,mssql,jaeger,\
+        prometheus,elasticsearch,opentsdb,influxdb,mysql"
+      GF_DATAPROXY_ROW_LIMIT: "20000"           # the dashboard asks for ~1,400 points a series
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 10s
+      GF_LIVE_MAX_CONNECTIONS: "0"              # the dashboard does not use Live
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
