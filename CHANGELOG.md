@@ -2,6 +2,14 @@
 
 Qué cambia en cada versión y por qué, para quien usa la demo. Formato: [semver](https://semver.org/lang/es/).
 
+## 1.1.5 — 24/12/2026
+
+### Arreglado
+- Grafana ya no se queda sin memoria ni se reinicia. La versión que corría en la demo pública (13.2.5) vivía pegada a su tope de 384 MB sin ninguna visita, porque arrancaba 12 complementos que no se usan, y cada carga de página comprimía al vuelo el código de la web (unos 267 MB más). Ahora va en la 13.2.9, sin esa compresión (Cloudflare ya comprime hacia el visitante), solo con el complemento de PostgreSQL, con un límite interno de memoria y un tope de 512 MB sin swap. Medido en local: unos 180 MB en reposo y menos de 200 con tres navegadores.
+- Las gráficas piden los datos resumidos según la ventana: ampliar a 24 h o a 7 días ya no trae cientos de miles de filas. Con la ventana de 10 minutos el detalle es el de antes. La tabla «Ronda del robot» mira el último día y el panel se refresca cada 10 s.
+- La CI falla si una consulta del panel vuelve a leer las medidas sin resumir.
+(#60, #63, PR #64)
+
 ## 1.1.4 — 11/12/2026
 
 ### Arreglado
